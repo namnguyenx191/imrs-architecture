@@ -25,6 +25,7 @@ imrs-architecture/
 ├── lab1/ … lab6/              # sản phẩm từng Lab (báo cáo, sơ đồ, script)
 ├── docs/
 │   ├── SAD.md                 # hồ sơ kiến trúc (được sinh từ docs/src/SAD.src.md)
+│   ├── SUMMARY_EN.md          # báo cáo tổng hợp Lab 1–7 bằng tiếng Anh, sơ đồ Mermaid đơn giản
 │   ├── src/SAD.src.md         # bản nguồn của SAD
 │   ├── images/                # ảnh render của sơ đồ PlantUML (Lab 2, 3, 5)
 │   ├── scripts/               # build_sad.js, ks_drift.js

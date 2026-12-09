@@ -1,0 +1,8 @@
+// Chapters of docs/REPORT_EN.md (assembled by docs/scripts/build_report.js).
+// Each chapter starts at level 2 because the report title is in 00-front.md, and the
+// ADRs inside the chapters repeat the headings Status / Context / Decision / Consequences.
+{
+  "extends": "../../.markdownlint.jsonc",
+  "MD041": false,
+  "MD024": { "siblings_only": true }
+}

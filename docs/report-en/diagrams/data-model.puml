@@ -1,0 +1,63 @@
+@startuml data-model
+title IMRS - Data Model (Patient / MedicalRecord / AILog)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam linetype ortho
+hide circle
+
+entity "Patient" as Patient {
+  * patient_id : UUID <<PK>>
+  --
+  * mrn : VARCHAR(20) <<UNIQUE>>
+  * full_name_enc : BYTEA
+  * date_of_birth : DATE
+  * gender : CHAR(1)
+    phone_enc : BYTEA
+  * created_at : TIMESTAMP
+    updated_at : TIMESTAMP
+}
+
+entity "MedicalRecord" as MedicalRecord {
+  * record_id : UUID <<PK>>
+  --
+  * patient_id : UUID <<FK>>
+  * source_type : VARCHAR(20)
+  * file_uri : VARCHAR(512)
+    raw_text_enc : BYTEA
+    sanitized_text : TEXT
+    entities_json : JSONB
+  * status : VARCHAR(20)
+  * uploaded_by : VARCHAR(64)
+  * uploaded_at : TIMESTAMP
+}
+
+entity "AILog" as AILog {
+  * log_id : BIGSERIAL <<PK>>
+  --
+    patient_id : UUID <<FK>>
+    record_id : UUID <<FK>>
+  * user_id : VARCHAR(64)
+  * user_role : VARCHAR(20)
+  * request_type : VARCHAR(20)
+  * prompt_redacted : TEXT
+    response_summary : TEXT
+  * model_name : VARCHAR(64)
+  * degraded : BOOLEAN
+  * decision : VARCHAR(20)
+    ttft_ms : INTEGER
+  * created_at : TIMESTAMP
+}
+
+Patient ||--o{ MedicalRecord : "1 : 0..*\nowns"
+Patient |o--o{ AILog : "0..1 : 0..*\nqueried in"
+MedicalRecord |o--o{ AILog : "0..1 : 0..*\nreferenced by"
+
+legend right
+  |= Symbol |= Meaning |
+  | * | NOT NULL (mandatory) |
+  | <<PK>> / <<FK>> | Primary key / foreign key |
+  | Bar + crow's foot (circle) | Exactly 1 — 0..many |
+  | Circle-bar + crow's foot (circle) | 0..1 — 0..many (nullable FK) |
+  | _enc | Encrypted column (PII) |
+endlegend
+@enduml

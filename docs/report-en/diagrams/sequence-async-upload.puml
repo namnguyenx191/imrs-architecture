@@ -1,0 +1,101 @@
+@startuml sequence-async-upload
+title Doctor uploads a voice note - asynchronous STT processing
+autonumber
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+
+actor Doctor as Doc
+participant "Webclient" as Web
+boundary "API Gateway" as Gateway
+collections "AudioFileStore" as FS
+queue "Audio Queue" as MQ
+control "STT Worker" as Worker
+database "Database" as DB
+
+== Phase 1: receive the file (synchronous, short) ==
+Doc -> Web : Selects file.wav, clicks "Upload"
+activate Web
+Web -> Gateway : POST /audio/upload (file.wav, JWT)
+activate Gateway
+Gateway -> Gateway : Validate JWT, check format / size
+alt Invalid file (wrong format, > 50 MB)
+  Gateway --> Web : 400 Bad Request
+  Web --> Doc : Show file error
+else Valid file
+  Gateway -> FS : PUT audio/{jobId}.wav
+  activate FS
+  FS --> Gateway : 200 OK (objectKey)
+  deactivate FS
+  Gateway -> DB : INSERT audio_job(jobId, status=QUEUED)
+  activate DB
+  DB --> Gateway : OK
+  deactivate DB
+  Gateway -> MQ : Publish "audio_uploaded" {jobId, objectKey} (persistent)
+  activate MQ
+  MQ --> Gateway : Acknowledge (publisher confirm)
+  deactivate MQ
+  Gateway --> Web : 202 Accepted (Processing) {jobId}
+  deactivate Gateway
+  Web --> Doc : "File received, processing"
+end
+deactivate Web
+
+note over MQ, Worker : Asynchronous processing starts\n(the doctor does not wait and can continue other work)
+
+== Phase 2: background processing (asynchronous) ==
+MQ -> Worker : Dequeue audio task {jobId, objectKey}
+activate Worker
+Worker -> DB : UPDATE audio_job SET status=PROCESSING
+activate DB
+DB --> Worker : OK
+deactivate DB
+Worker -> FS : GET audio/{jobId}.wav
+activate FS
+FS --> Worker : audio bytes
+deactivate FS
+Worker -> Worker : Execute Whisper STT inference (GPU)
+alt Inference succeeded
+  Worker -> DB : Save transcription text, status=DONE
+  activate DB
+  DB --> Worker : Success
+  deactivate DB
+  Worker -> MQ : basic.ack(deliveryTag)
+  Worker ->> MQ : Publish "transcription_done" {jobId}
+else Inference error / timeout
+  Worker -> MQ : basic.nack(requeue = retry < 3)
+  note right of MQ : After 3 failures\nthe message moves to audio.dlq
+  Worker -> DB : UPDATE status=FAILED (when moved to the DLQ)
+  activate DB
+  DB --> Worker : OK
+  deactivate DB
+end
+deactivate Worker
+
+== Phase 3: notify the result ==
+MQ ->> Gateway : Deliver "transcription_done" {jobId}
+activate Gateway
+Gateway ->> Web : WebSocket push {jobId, status}
+deactivate Gateway
+activate Web
+Web -> Gateway : GET /audio/{jobId}
+activate Gateway
+Gateway -> DB : SELECT transcription WHERE jobId
+activate DB
+DB --> Gateway : transcription text
+deactivate DB
+Gateway --> Web : 200 OK {text}
+deactivate Gateway
+Web --> Doc : Shows the voice-note text
+deactivate Web
+
+legend right
+  |= Symbol |= Meaning |
+  | ""->"" (solid line, filled head) | Synchronous call, the caller waits for the reply |
+  | ""-->"" (dashed line) | Return message |
+  | ""->>"" (open head) | Asynchronous message, no waiting |
+  | Vertical bar | Activation: the period during which the object is processing |
+  | alt / else | Conditional branch |
+endlegend
+@enduml

@@ -1,0 +1,101 @@
+@startuml sequence-async-upload
+title Bác sĩ tải lên ghi âm lời dặn - xử lý STT bất đồng bộ
+autonumber
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+
+actor Doctor as Doc
+participant "Webclient" as Web
+boundary "API Gateway" as Gateway
+collections "AudioFileStore" as FS
+queue "Audio Queue" as MQ
+control "STT Worker" as Worker
+database "Database" as DB
+
+== Giai đoạn 1: nhận tệp (đồng bộ, ngắn) ==
+Doc -> Web : Chọn file.wav, bấm "Tải lên"
+activate Web
+Web -> Gateway : POST /audio/upload (file.wav, JWT)
+activate Gateway
+Gateway -> Gateway : Xác thực JWT, kiểm tra định dạng / kích thước
+alt File không hợp lệ (sai định dạng, > 50 MB)
+  Gateway --> Web : 400 Bad Request
+  Web --> Doc : Báo lỗi tệp
+else File hợp lệ
+  Gateway -> FS : PUT audio/{jobId}.wav
+  activate FS
+  FS --> Gateway : 200 OK (objectKey)
+  deactivate FS
+  Gateway -> DB : INSERT audio_job(jobId, status=QUEUED)
+  activate DB
+  DB --> Gateway : OK
+  deactivate DB
+  Gateway -> MQ : Publish "audio_uploaded" {jobId, objectKey} (persistent)
+  activate MQ
+  MQ --> Gateway : Acknowledge (publisher confirm)
+  deactivate MQ
+  Gateway --> Web : 202 Accepted (Processing) {jobId}
+  deactivate Gateway
+  Web --> Doc : "Đã nhận tệp, đang xử lý"
+end
+deactivate Web
+
+note over MQ, Worker : Quy trình xử lý bất đồng bộ bắt đầu\n(bác sĩ không phải chờ, có thể tiếp tục làm việc khác)
+
+== Giai đoạn 2: xử lý nền (bất đồng bộ) ==
+MQ -> Worker : Dequeue audio task {jobId, objectKey}
+activate Worker
+Worker -> DB : UPDATE audio_job SET status=PROCESSING
+activate DB
+DB --> Worker : OK
+deactivate DB
+Worker -> FS : GET audio/{jobId}.wav
+activate FS
+FS --> Worker : audio bytes
+deactivate FS
+Worker -> Worker : Execute Whisper STT inference (GPU)
+alt Suy luận thành công
+  Worker -> DB : Save transcription text, status=DONE
+  activate DB
+  DB --> Worker : Success
+  deactivate DB
+  Worker -> MQ : basic.ack(deliveryTag)
+  Worker ->> MQ : Publish "transcription_done" {jobId}
+else Lỗi suy luận / timeout
+  Worker -> MQ : basic.nack(requeue = retry < 3)
+  note right of MQ : Sau 3 lần thất bại\nthông điệp chuyển sang audio.dlq
+  Worker -> DB : UPDATE status=FAILED (khi vào DLQ)
+  activate DB
+  DB --> Worker : OK
+  deactivate DB
+end
+deactivate Worker
+
+== Giai đoạn 3: thông báo kết quả ==
+MQ ->> Gateway : Deliver "transcription_done" {jobId}
+activate Gateway
+Gateway ->> Web : WebSocket push {jobId, status}
+deactivate Gateway
+activate Web
+Web -> Gateway : GET /audio/{jobId}
+activate Gateway
+Gateway -> DB : SELECT transcription WHERE jobId
+activate DB
+DB --> Gateway : transcription text
+deactivate DB
+Gateway --> Web : 200 OK {text}
+deactivate Gateway
+Web --> Doc : Hiển thị văn bản lời dặn
+deactivate Web
+
+legend right
+  |= Ký hiệu |= Ý nghĩa |
+  | ""->"" (nét liền, đầu đặc) | Lời gọi đồng bộ, bên gọi chờ phản hồi |
+  | ""-->"" (nét đứt) | Thông điệp trả về (return message) |
+  | ""->>"" (đầu mở) | Thông điệp bất đồng bộ, không chờ |
+  | Thanh dọc | Activation: khoảng thời gian đối tượng đang xử lý |
+  | alt / else | Nhánh điều kiện |
+endlegend
+@enduml

@@ -1,0 +1,46 @@
+flowchart TB
+  doctor(["<b>Bác sĩ</b><br/><i>[Person]</i>"]):::person
+  patient(["<b>Bệnh nhân</b><br/><i>[Person]</i>"]):::person
+  his["<b>HIS</b><br/><i>[External System]</i><br/>Hồ sơ hành chính, lịch khám"]:::ext
+
+  subgraph imrs["IMRS [Software System] — toàn bộ nằm trong mạng nội bộ bệnh viện"]
+    web["<b>Web App</b><br/><i>[Container: SPA trên trình duyệt]</i><br/>Giao diện chat, tải bệnh án,<br/>hiển thị trạng thái degraded"]:::container
+    gw["<b>API Gateway</b><br/><i>[Container: Reverse proxy]</i><br/>Điểm vào duy nhất, kết thúc TLS,<br/>kiểm tra đầu vào"]:::container
+    be["<b>IMRS Backend</b><br/><i>[Container: Python/FastAPI]</i><br/>Điều phối nghiệp vụ và truy vấn RAG<br/>(QueryOrchestrator, PIIRedactor, AccessPolicy...)"]:::container
+    llmgw["<b>LLM Serving Gateway</b><br/><i>[Container: Python/asyncio]</i><br/>Giới hạn tần suất, cache, gom lô,<br/>ngắt mạch, chuyển mô hình dự phòng"]:::container
+    primary["<b>Primary LLM Worker</b><br/><i>[Container: máy chủ suy luận, GPU RTX 4090]</i><br/>Mô hình chính"]:::container
+    fallback["<b>Fallback LLM Worker</b><br/><i>[Container: máy chủ suy luận, CPU]</i><br/>Mô hình nhỏ dự phòng"]:::container
+    mq[["<b>Message Queue</b><br/><i>[Container: RabbitMQ]</i><br/>Tác vụ nền: tóm tắt bệnh án, STT"]]:::container
+    vs[("<b>Vector Store</b><br/><i>[Container: Qdrant]</i><br/>Vector đoạn phác đồ<br/>+ metadata allowed_role")]:::container
+    pg[("<b>PostgreSQL</b><br/><i>[Container: PostgreSQL]</i><br/>Bệnh án, người dùng,<br/>vai trò, audit log")]:::container
+    redis[("<b>Cache Store</b><br/><i>[Container: Redis]</i><br/>Câu trả lời đã sinh<br/>(khóa gồm cả vai trò)")]:::container
+  end
+
+  doctor -->|"Dùng giao diện<br/>[HTTPS]"| web
+  patient -->|"Dùng giao diện<br/>[HTTPS]"| web
+  web -->|"Gọi API, nhận luồng token<br/>[HTTPS/REST, SSE]"| gw
+  gw -->|"Chuyển tiếp yêu cầu hợp lệ<br/>[HTTP/REST]"| be
+  be -->|"Đọc/ghi dữ liệu nghiệp vụ, audit<br/>[SQL/TCP]"| pg
+  be -->|"Tìm top-k có lọc allowed_role<br/>[gRPC]"| vs
+  be -->|"Gửi và nhận tác vụ nền<br/>[AMQP]"| mq
+  be -->|"Gửi yêu cầu suy luận<br/>[HTTP/REST, streaming]"| llmgw
+  be -->|"Đọc thông tin hành chính<br/>[REST nội bộ]"| his
+  llmgw -->|"Suy luận theo lô<br/>[HTTP, streaming]"| primary
+  llmgw -->|"Suy luận khi mô hình chính lỗi<br/>[HTTP, streaming]"| fallback
+  llmgw -->|"Tra/lưu câu trả lời<br/>[RESP/TCP]"| redis
+
+  subgraph legend["Chú giải"]
+    direction LR
+    l1(["Person"]):::person
+    l2["Container"]:::container
+    l5[("Container lưu trữ")]:::container
+    l6[["Container hàng đợi"]]:::container
+    l3["Hệ thống bên ngoài"]:::ext
+    l4["Mũi tên: hành động [giao thức]"]:::note
+  end
+  classDef person fill:#08427b,stroke:#052e56,color:#ffffff
+  classDef system fill:#1168bd,stroke:#0b4884,color:#ffffff
+  classDef ext fill:#8a8a8a,stroke:#5f5f5f,color:#ffffff
+  classDef container fill:#438dd5,stroke:#2e6295,color:#ffffff
+  classDef component fill:#85bbf0,stroke:#5d82a8,color:#000000
+  classDef note fill:#ffffff,stroke:#999999,color:#000000

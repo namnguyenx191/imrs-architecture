@@ -1,0 +1,19 @@
+mindmap
+  root((Utility<br/>CAAN))
+    Security
+      U1 Prompt injection gián tiếp qua PDF trong kho RAG - H,H
+      U2 Mã Python tự sinh đọc cấu hình hoặc gửi dữ liệu ra ngoài - H,H
+      U3 Agent đọc trạng thái của tác vụ khác trong Redis dùng chung - H,M
+    Safety
+      U4 Lịch tái khám bị ghi sai hoặc ghi lặp mà không có bác sĩ xác nhận - H,H
+    Reliability
+      U5 Công cụ lỗi liên tục làm Orchestrator lặp gọi LLM không dừng - H,H
+      U6 API tương tác thuốc ngừng, kết quả phải báo thiếu chứ không bịa - H,M
+    Performance
+      U7 Tác vụ agent chiếm GPU làm TTFT của tra cứu vượt ASR-1 - M,H
+    Cost
+      U8 Thời gian GPU cho một yêu cầu tổng hợp nằm trong ngân sách - M,M
+    Auditability
+      U9 Truy lại được mọi lời gọi công cụ của một yêu cầu - H,L
+    Modifiability
+      U10 Thêm agent hoặc công cụ mới không sửa các agent khác - M,M

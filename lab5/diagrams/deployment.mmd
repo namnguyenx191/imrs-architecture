@@ -1,0 +1,60 @@
+flowchart TB
+  internet(("Internet")):::ext
+
+  subgraph hospital["Mạng nội bộ bệnh viện (LAN) — tường lửa chặn mọi kết nối ra ngoài từ các vùng máy chủ"]
+    fw{{"<b>Tường lửa biên</b><br/>Egress: DENY ALL từ vùng máy chủ<br/>Ingress từ Internet: DENY ALL"}}:::note
+
+    subgraph users["Vùng người dùng"]
+      ws["<b>Máy trạm bác sĩ</b><br/><i>[Node: PC + trình duyệt]</i><br/>Web App"]:::container
+      kiosk["<b>Kiosk / thiết bị bệnh nhân</b><br/><i>[Node: trình duyệt, Wi-Fi nội bộ]</i><br/>Web App"]:::container
+    end
+
+    subgraph app["Vùng máy chủ ứng dụng — Node: Máy chủ ứng dụng (CPU)"]
+      gw["API Gateway"]:::container
+      be["IMRS Backend"]:::container
+      llmgw["LLM Serving Gateway"]:::container
+      fallback["Fallback LLM Worker (CPU)"]:::container
+      mq[["Message Queue (RabbitMQ)"]]:::container
+      redis[("Cache Store (Redis)")]:::container
+    end
+
+    subgraph gpu["Vùng máy chủ ứng dụng — Node: Máy chủ GPU (1 × RTX 4090, 24 GB VRAM)"]
+      primary["Primary LLM Worker"]:::container
+    end
+
+    subgraph db["Vùng dữ liệu — Node: Máy chủ cơ sở dữ liệu"]
+      pg[("PostgreSQL")]:::container
+      vs[("Vector Store (Qdrant)")]:::container
+    end
+
+    subgraph legacy["Vùng hệ thống sẵn có"]
+      his["<b>HIS</b><br/><i>[Hệ thống thông tin bệnh viện]</i>"]:::ext
+    end
+  end
+
+  ws -->|"HTTPS 443"| gw
+  kiosk -->|"HTTPS 443"| gw
+  gw -->|"HTTP/REST"| be
+  be -->|"HTTP/REST, streaming"| llmgw
+  be -->|"AMQP 5672"| mq
+  llmgw -->|"HTTP, streaming"| primary
+  llmgw -->|"HTTP, streaming (cùng node)"| fallback
+  llmgw -->|"RESP 6379"| redis
+  be -->|"SQL/TCP 5432"| pg
+  be -->|"gRPC 6334"| vs
+  be -->|"REST nội bộ"| his
+  fw x-.-x|"KHÔNG có đường truyền dữ liệu"| internet
+  be ~~~ fw
+
+  subgraph legend["Chú giải"]
+    direction LR
+    l2["Thành phần triển khai (container của C4 Level 2)"]:::container
+    l3["Hệ thống / mạng bên ngoài"]:::ext
+    l4["Khung: node vật lý hoặc vùng mạng<br/>Mũi tên: kết nối [giao thức, cổng]<br/>x-.-x: kết nối bị chặn"]:::note
+  end
+  classDef person fill:#08427b,stroke:#052e56,color:#ffffff
+  classDef system fill:#1168bd,stroke:#0b4884,color:#ffffff
+  classDef ext fill:#8a8a8a,stroke:#5f5f5f,color:#ffffff
+  classDef container fill:#438dd5,stroke:#2e6295,color:#ffffff
+  classDef component fill:#85bbf0,stroke:#5d82a8,color:#000000
+  classDef note fill:#ffffff,stroke:#999999,color:#000000

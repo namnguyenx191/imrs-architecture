@@ -1,0 +1,55 @@
+sequenceDiagram
+  autonumber
+  actor Doc as Bác sĩ
+  participant G as ExecutionGovernor
+  participant O as OrchestratorAgent
+  participant T as ToolGateway
+  participant S as SummaryAgent
+  participant C as ContentGuard
+  participant D as DrugInteractionAgent
+  participant K as SchedulingAgent
+  participant Q as ApprovalQueue
+  participant L as AuditLogger
+
+  Doc->>G: Yêu cầu tổng hợp
+  G->>G: Tạo phiên: steps = 0, token = 0, bắt đầu đồng hồ timeout tổng
+  loop Mỗi bước, khi steps < MAX_STEPS và còn ngân sách token và chưa quá timeout
+    G->>O: Cho phép bước kế tiếp
+    O-->>G: Đề xuất hành động (gọi công cụ X) hoặc "hoàn thành"
+    G->>T: Thực thi hành động
+    T->>T: Kiểm tra agent có quyền dùng công cụ, kiểm tra tham số
+    T-)L: Ghi lời gọi công cụ
+    alt Tóm tắt bệnh án
+      T->>S: summarize(patient)
+      S->>C: Đoạn truy xuất từ RAG
+      C-->>S: Đoạn đã đóng khung là dữ liệu không tin cậy
+      S-->>T: Bản tóm tắt kèm trích dẫn
+    else Kiểm tra tương tác thuốc
+      T->>D: check(danh sách thuốc)
+      alt API lỗi
+        D--xT: Lỗi / quá thời gian
+        T->>D: Thử lại sau backoff (tối đa MAX_RETRIES)
+        D--xT: Vẫn lỗi
+        T-->>G: TOOL_FAILED
+      else API trả lời
+        D-->>T: Kết quả tương tác
+      end
+    else Đặt lịch tái khám
+      T->>K: propose(lịch)
+      K->>Q: Tạo đề xuất (kèm khóa idempotency)
+      Q-->>T: PENDING_APPROVAL
+    end
+    T-->>G: Kết quả bước
+    G->>G: steps + 1, cộng token đã dùng
+  end
+  alt Hoàn thành trong giới hạn
+    G-->>Doc: Bản tóm tắt + kết quả tương tác + đề xuất lịch chờ xác nhận
+    Doc->>Q: Xác nhận đề xuất lịch
+    Q->>Q: Ghi lịch qua API lịch khám (một lần, theo khóa idempotency)
+    Q-)L: Ghi quyết định của bác sĩ
+    Q-->>Doc: Đã đặt lịch
+  else Vượt MAX_STEPS / ngân sách token / timeout, hoặc TOOL_FAILED
+    G->>G: Chuyển trạng thái FAILED
+    G-)L: Ghi kết cục và lý do
+    G-->>Doc: Thông báo thất bại, nêu phần đã làm được và phần chưa làm
+  end

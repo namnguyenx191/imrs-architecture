@@ -1,0 +1,58 @@
+flowchart TB
+  doc(["Bác sĩ"]):::actor
+  subgraph appsrv["Máy chủ ứng dụng"]
+    GOV["<b>ExecutionGovernor</b><br/>MAX_STEPS, ngân sách token, timeout tổng,<br/>retry có backoff, trạng thái FAILED"]:::guard
+    O["<b>OrchestratorAgent</b><br/>Đề xuất bước tiếp theo<br/>(không tự quyết định dừng)"]:::agent
+    TG["<b>ToolGateway</b><br/>Danh sách công cụ cho phép theo agent,<br/>kiểm tra tham số, khóa idempotency"]:::guard
+    S["<b>SummaryAgent</b><br/>chỉ đọc RAG"]:::agent
+    D["<b>DrugInteractionAgent</b><br/>chỉ đọc API thuốc"]:::agent
+    K["<b>SchedulingAgent</b><br/>chỉ tạo ĐỀ XUẤT lịch"]:::agent
+    A["<b>DataAnalysisAgent</b><br/>chỉ gọi sandbox"]:::agent
+    CG["<b>ContentGuard</b><br/>Đánh dấu nội dung truy xuất là dữ liệu,<br/>che PII, gắn nhãn nguồn"]:::guard
+    APQ["<b>ApprovalQueue</b><br/>Hành động ghi chờ bác sĩ xác nhận"]:::guard
+    AUD["<b>AuditLogger</b><br/>Ghi mọi lời gọi công cụ"]:::guard
+  end
+  subgraph sbx["Node sandbox tách biệt"]
+    CE["<b>CodeExecutionTool</b><br/>Container: USER sandbox, --network none,<br/>--memory=256m --cpus=0.5, --read-only, timeout"]:::guard
+  end
+  LLM["LLM nội bộ<br/>(qua LLM Serving Gateway)"]:::infra
+  RAG["Phân hệ RAG (Lab 4)"]:::infra
+  DRUG["API CSDL tương tác thuốc"]:::infra
+  SCHED["API hệ thống lịch khám"]:::infra
+  R[("Redis: khóa theo phiên<br/>sess:&lt;session&gt;:task:&lt;id&gt;, có TTL, ACL")]:::infra
+  PG[("PostgreSQL: audit_log")]:::infra
+
+  doc -->|"1. Yêu cầu tổng hợp [HTTPS]"| GOV
+  GOV -->|"2. Cho phép bước kế tiếp nếu còn ngân sách"| O
+  O -->|"3. Lập kế hoạch [HTTP]"| LLM
+  O -->|"4. Yêu cầu gọi công cụ"| TG
+  TG -->|"gọi nếu được phép"| S
+  TG -->|"gọi nếu được phép"| D
+  TG -->|"gọi nếu được phép"| K
+  TG -->|"gọi nếu được phép"| A
+  S -->|"truy xuất [HTTP]"| RAG
+  S -->|"đoạn truy xuất"| CG
+  CG -->|"dữ liệu đã đóng khung"| O
+  D -->|"đọc [REST]"| DRUG
+  K -->|"đề xuất lịch"| APQ
+  APQ -->|"5. Hiển thị đề xuất, chờ xác nhận"| doc
+  doc -->|"6. Xác nhận / từ chối"| APQ
+  APQ -->|"7. GHI lịch sau khi xác nhận [REST]"| SCHED
+  A -->|"mã + dữ liệu đầu vào [HTTP nội bộ]"| CE
+  TG -.->|"ghi mọi lời gọi"| AUD
+  APQ -.->|"ghi quyết định của bác sĩ"| AUD
+  GOV -.->|"ghi số bước, token, kết cục"| AUD
+  AUD -->|"INSERT [SQL]"| PG
+  GOV -->|"đọc/ghi trạng thái phiên"| R
+  GOV -->|"8. Kết quả hoặc FAILED kèm lý do"| doc
+
+  subgraph legend["Chú giải"]
+    direction LR
+    l1["Agent"]:::agent
+    l2["Dịch vụ / hạ tầng"]:::infra
+    l3["Guardrail mới"]:::guard
+  end
+  classDef actor fill:#08427b,stroke:#052e56,color:#ffffff
+  classDef agent fill:#438dd5,stroke:#2e6295,color:#ffffff
+  classDef infra fill:#e0e0e0,stroke:#8a8a8a,color:#000000
+  classDef guard fill:#d4edda,stroke:#1e7e34,color:#000000

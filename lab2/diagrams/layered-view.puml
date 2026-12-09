@@ -1,0 +1,65 @@
+@startuml layered-view
+title IMRS - Layered View (Static Structure)
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam packageStyle rectangle
+skinparam ArrowColor #333333
+skinparam nodesep 40
+skinparam ranksep 55
+
+package "Presentation Layer" as PL #E3F2FD {
+  component "WebUIController" as WebUI <<controller>>
+  component "SpeechInterface" as Speech <<controller>>
+}
+
+package "Business Logic Layer" as BLL #E8F5E9 {
+  component "RecordParser" as Parser <<service>>
+  component "QueryOrchestrator" as Orch <<service>>
+  component "PIIRedactor" as Redactor <<service>>
+}
+
+package "Persistence Layer" as PERS #FFF8E1 {
+  interface "IRecordRepository" as IRepo
+  interface "IVectorSearch" as IVec
+  component "RelationalDBConnector" as RDB <<repository>>
+  component "VectorDBConnector" as VDB <<repository>>
+}
+
+package "Database Layer" as DBL #FCE4EC {
+  database "PostgreSQL" as PG
+  database "Qdrant" as QD
+}
+
+' ---------- Presentation -> Business Logic (one-way, downward) ----------
+WebUI -down-> Parser : uploadRecord()
+WebUI -down-> Orch : askQuestion()
+Speech -down-> Orch : askByVoice(transcript)
+
+' ---------- Inside Business Logic (same layer, acyclic) ----------
+Parser -right-> Redactor : redact(text)
+Orch -left-> Redactor : redact(context)
+
+' ---------- Business Logic -> Persistence (via interfaces) ----------
+Parser -down-> IRepo : save(entities)
+Orch -down-> IRepo : findRecords()
+Orch -down-> IVec : searchTopK(vector, role)
+
+' ---------- Persistence: realization ----------
+RDB .up.|> IRepo
+VDB .up.|> IVec
+
+' ---------- Persistence -> Database (one-way, downward) ----------
+RDB -down-> PG : SQL (TCP 5432)
+VDB -down-> QD : gRPC (6334)
+
+legend right
+  |= Ký hiệu |= Ý nghĩa |
+  | A --> B | Phụ thuộc gọi một chiều: A gọi B (chỉ đi xuống) |
+  | B ..~|> I | Realization: B hiện thực interface I |
+  | <<controller>> | Thành phần tầng trình bày |
+  | <<service>> | Thành phần nghiệp vụ |
+  | <<repository>> | Thành phần truy cập dữ liệu |
+  Không có mũi tên nào đi lên tầng trên.
+endlegend
+@enduml

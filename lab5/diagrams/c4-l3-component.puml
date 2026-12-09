@@ -1,0 +1,31 @@
+@startuml
+!include <C4/C4_Component>
+title LLM Serving Gateway - Component View (C4 Level 3)
+
+Container(backend, "IMRS Backend", "Python/FastAPI", "Điều phối nghiệp vụ và truy vấn RAG")
+Container_Boundary(gw, "LLM Serving Gateway") {
+  Component(router, "RequestRouter", "Python", "Định tuyến yêu cầu theo loại tác vụ")
+  Component(limiter, "RateLimiter", "Token bucket trong bộ nhớ", "Giới hạn tần suất theo người dùng")
+  Component(cache, "ResponseCache", "Redis client", "Trả lời lại câu hỏi trùng lặp (khóa gồm cả vai trò)")
+  Component(batcher, "BatchScheduler", "asyncio queue", "Gom lô động theo BATCH_SIZE / MAX_WAIT")
+  Component(breaker, "CircuitBreaker", "Python", "Theo dõi lỗi, chuyển sang mô hình dự phòng")
+  Component(metrics, "MetricsExporter", "Python", "Phơi số đo: TTFT, độ dài hàng đợi, trạng thái ngắt mạch, tỉ lệ cache hit")
+}
+Container(primary, "Primary LLM Worker", "GPU RTX 4090", "Mô hình chính")
+Container(fallback, "Fallback LLM Worker", "CPU", "Mô hình nhỏ dự phòng")
+ContainerDb(redis, "Cache Store", "Redis", "Câu trả lời đã sinh")
+
+Rel(backend, router, "Gửi yêu cầu suy luận", "HTTP/REST, streaming")
+Rel(router, limiter, "1. Kiểm tra hạn mức", "gọi hàm")
+Rel(router, cache, "2. Tra và lưu câu trả lời", "gọi hàm")
+Rel(router, batcher, "3. Xếp yêu cầu vào hàng đợi", "asyncio queue")
+Rel(batcher, breaker, "4. Giao lô suy luận", "gọi hàm")
+Rel(breaker, primary, "5a. Suy luận khi Closed / thử khi Half-Open", "HTTP, streaming")
+Rel(breaker, fallback, "5b. Suy luận khi Open", "HTTP, streaming")
+Rel(cache, redis, "Đọc/ghi", "RESP/TCP")
+Rel(limiter, metrics, "Số yêu cầu bị từ chối", "gọi hàm")
+Rel(batcher, metrics, "Độ dài hàng đợi, kích thước lô", "gọi hàm")
+Rel(breaker, metrics, "Trạng thái, số lỗi", "gọi hàm")
+
+SHOW_LEGEND()
+@enduml

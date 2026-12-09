@@ -1,0 +1,4 @@
+{
+  // Bỏ qua quy tắc độ dài dòng (theo hướng dẫn Lab 7)
+  "MD013": false
+}

@@ -1,0 +1,41 @@
+flowchart TB
+  be["<b>IMRS Backend</b><br/><i>[Container: Python/FastAPI]</i><br/>Điều phối nghiệp vụ và truy vấn RAG"]:::container
+
+  subgraph gw["LLM Serving Gateway [Container: Python/asyncio]"]
+    router["<b>RequestRouter</b><br/><i>[Component: Python]</i><br/>Định tuyến yêu cầu<br/>theo loại tác vụ"]:::component
+    limiter["<b>RateLimiter</b><br/><i>[Component: Token bucket trong bộ nhớ]</i><br/>Giới hạn tần suất<br/>theo người dùng"]:::component
+    cache["<b>ResponseCache</b><br/><i>[Component: Redis client]</i><br/>Trả lời lại câu hỏi trùng lặp<br/>(khóa gồm cả vai trò)"]:::component
+    batcher["<b>BatchScheduler</b><br/><i>[Component: asyncio queue]</i><br/>Gom lô động theo<br/>BATCH_SIZE / MAX_WAIT"]:::component
+    breaker["<b>CircuitBreaker</b><br/><i>[Component: Python]</i><br/>Theo dõi lỗi, chuyển sang<br/>mô hình dự phòng"]:::component
+    metrics["<b>MetricsExporter</b><br/><i>[Component: Python]</i><br/>Phơi số đo: TTFT, độ dài hàng đợi,<br/>trạng thái ngắt mạch, tỉ lệ cache hit"]:::component
+  end
+
+  primary["<b>Primary LLM Worker</b><br/><i>[Container: GPU RTX 4090]</i><br/>Mô hình chính"]:::container
+  fallback["<b>Fallback LLM Worker</b><br/><i>[Container: CPU]</i><br/>Mô hình nhỏ dự phòng"]:::container
+  redis[("<b>Cache Store</b><br/><i>[Container: Redis]</i>")]:::container
+
+  be -->|"Gửi yêu cầu suy luận<br/>[HTTP/REST, streaming]"| router
+  router -->|"1. Kiểm tra hạn mức<br/>[gọi hàm]"| limiter
+  router -->|"2. Tra và lưu câu trả lời<br/>[gọi hàm]"| cache
+  router -->|"3. Xếp yêu cầu vào hàng đợi<br/>[asyncio queue]"| batcher
+  batcher -->|"4. Giao lô suy luận<br/>[gọi hàm]"| breaker
+  breaker -->|"5a. Suy luận khi Closed / thử khi Half-Open<br/>[HTTP, streaming]"| primary
+  breaker -->|"5b. Suy luận khi Open<br/>[HTTP, streaming]"| fallback
+  cache -->|"Đọc/ghi<br/>[RESP/TCP]"| redis
+  limiter -.->|"Số yêu cầu bị từ chối<br/>[gọi hàm]"| metrics
+  batcher -.->|"Độ dài hàng đợi, kích thước lô<br/>[gọi hàm]"| metrics
+  breaker -.->|"Trạng thái, số lỗi<br/>[gọi hàm]"| metrics
+
+  subgraph legend["Chú giải"]
+    direction LR
+    l1["Component"]:::component
+    l2["Container"]:::container
+    l3[("Container lưu trữ")]:::container
+    l4["Mũi tên liền: lời gọi xử lý yêu cầu [giao thức]<br/>Mũi tên đứt: báo số đo"]:::note
+  end
+  classDef person fill:#08427b,stroke:#052e56,color:#ffffff
+  classDef system fill:#1168bd,stroke:#0b4884,color:#ffffff
+  classDef ext fill:#8a8a8a,stroke:#5f5f5f,color:#ffffff
+  classDef container fill:#438dd5,stroke:#2e6295,color:#ffffff
+  classDef component fill:#85bbf0,stroke:#5d82a8,color:#000000
+  classDef note fill:#ffffff,stroke:#999999,color:#000000

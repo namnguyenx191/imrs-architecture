@@ -1,0 +1,36 @@
+@startuml
+!include <C4/C4_Container>
+title IMRS - Container View (C4 Level 2)
+
+Person(doctor, "Bác sĩ", "Tải bệnh án, tra cứu phác đồ")
+Person(patient, "Bệnh nhân", "Đọc tài liệu hướng dẫn")
+System_Ext(his, "HIS", "Hồ sơ hành chính, lịch khám")
+
+System_Boundary(imrs, "IMRS (toàn bộ nằm trong mạng nội bộ bệnh viện)") {
+  Container(web, "Web App", "SPA trên trình duyệt", "Giao diện chat, tải bệnh án, hiển thị trạng thái degraded")
+  Container(gw, "API Gateway", "Reverse proxy", "Điểm vào duy nhất, kết thúc TLS, kiểm tra đầu vào")
+  Container(be, "IMRS Backend", "Python/FastAPI", "Điều phối nghiệp vụ và truy vấn RAG")
+  Container(llmgw, "LLM Serving Gateway", "Python/asyncio", "Giới hạn tần suất, cache, gom lô, ngắt mạch, chuyển mô hình dự phòng")
+  Container(primary, "Primary LLM Worker", "Máy chủ suy luận, GPU RTX 4090", "Mô hình chính")
+  Container(fallback, "Fallback LLM Worker", "Máy chủ suy luận, CPU", "Mô hình nhỏ dự phòng")
+  ContainerQueue(mq, "Message Queue", "RabbitMQ", "Tác vụ nền: tóm tắt bệnh án, STT")
+  ContainerDb(vs, "Vector Store", "Qdrant", "Vector đoạn phác đồ + metadata allowed_role")
+  ContainerDb(pg, "PostgreSQL", "PostgreSQL", "Bệnh án, người dùng, vai trò, audit log")
+  ContainerDb(redis, "Cache Store", "Redis", "Câu trả lời đã sinh (khóa gồm cả vai trò)")
+}
+
+Rel(doctor, web, "Dùng giao diện", "HTTPS")
+Rel(patient, web, "Dùng giao diện", "HTTPS")
+Rel(web, gw, "Gọi API, nhận luồng token", "HTTPS/REST, SSE")
+Rel(gw, be, "Chuyển tiếp yêu cầu hợp lệ", "HTTP/REST")
+Rel(be, pg, "Đọc/ghi dữ liệu nghiệp vụ, audit", "SQL/TCP")
+Rel(be, vs, "Tìm top-k có lọc allowed_role", "gRPC")
+Rel(be, mq, "Gửi và nhận tác vụ nền", "AMQP")
+Rel(be, llmgw, "Gửi yêu cầu suy luận", "HTTP/REST, streaming")
+Rel(be, his, "Đọc thông tin hành chính", "REST nội bộ")
+Rel(llmgw, primary, "Suy luận theo lô", "HTTP, streaming")
+Rel(llmgw, fallback, "Suy luận khi mô hình chính lỗi", "HTTP, streaming")
+Rel(llmgw, redis, "Tra/lưu câu trả lời", "RESP/TCP")
+
+SHOW_LEGEND()
+@enduml

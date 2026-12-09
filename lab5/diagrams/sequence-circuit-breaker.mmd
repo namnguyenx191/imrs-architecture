@@ -1,0 +1,72 @@
+sequenceDiagram
+  autonumber
+  actor Doc as Bác sĩ
+  participant Web as Web App
+  participant BE as IMRS Backend
+  participant RR as RequestRouter
+  participant CB as CircuitBreaker
+  participant P as Primary LLM Worker
+  participant F as Fallback LLM Worker
+
+  Note over CB: Trạng thái CLOSED (bình thường). Tham số: REQUEST_TIMEOUT, FAILURE_THRESHOLD = 3, OPEN_DURATION
+
+  rect rgb(255, 243, 224)
+  Note over Doc,F: Giai đoạn 1 - LLM chính quá thời gian chờ nhiều lần (CLOSED)
+  loop 3 yêu cầu liên tiếp
+    Doc->>Web: Gửi câu hỏi
+    Web->>BE: POST /rag/query qua API Gateway [HTTPS/REST]
+    BE->>RR: Yêu cầu suy luận [HTTP/REST, streaming]
+    RR->>CB: Giao lô suy luận (qua BatchScheduler)
+    CB->>P: generate(lô) [HTTP, streaming]
+    P--xCB: Không phản hồi trong REQUEST_TIMEOUT
+    CB->>CB: Tăng bộ đếm lỗi liên tiếp
+    CB->>F: generate(lô) - chuyển yêu cầu đang dở
+    F-->>CB: Luồng token
+    CB-->>RR: Luồng token, degraded = true
+    RR-->>BE: Luồng token, degraded = true
+    BE-->>Web: Luồng token + cờ degraded [SSE]
+    Web-->>Doc: Câu trả lời + thông báo "Đang chạy chế độ suy giảm"
+  end
+  CB->>CB: Bộ đếm lỗi = FAILURE_THRESHOLD, chuyển OPEN, bật đồng hồ OPEN_DURATION
+  end
+
+  rect rgb(255, 235, 238)
+  Note over Doc,F: Giai đoạn 2 - OPEN: không gọi LLM chính
+  Doc->>Web: Gửi câu hỏi
+  Web->>BE: POST /rag/query qua API Gateway
+  BE->>RR: Yêu cầu suy luận
+  RR->>CB: Giao lô suy luận
+  CB->>F: generate(lô) - đi thẳng tới dự phòng
+  F-->>CB: Luồng token
+  CB-->>RR: Luồng token, degraded = true
+  RR-->>BE: Luồng token, degraded = true
+  BE-->>Web: Luồng token + cờ degraded [SSE]
+  Web-->>Doc: Câu trả lời + thông báo "Đang chạy chế độ suy giảm"
+  end
+
+  rect rgb(232, 245, 233)
+  Note over Doc,F: Giai đoạn 3 - Hết OPEN_DURATION: HALF-OPEN, thử lại LLM chính
+  CB->>CB: Hết OPEN_DURATION, chuyển HALF-OPEN
+  Doc->>Web: Gửi câu hỏi
+  Web->>BE: POST /rag/query qua API Gateway
+  BE->>RR: Yêu cầu suy luận
+  RR->>CB: Giao lô suy luận
+  CB->>P: generate(lô thử) - chỉ cho 1 lô đi qua
+  alt LLM chính đã hồi phục
+    P-->>CB: Luồng token
+    CB->>CB: Đặt lại bộ đếm, chuyển CLOSED
+    CB-->>RR: Luồng token, degraded = false
+    RR-->>BE: Luồng token, degraded = false
+    BE-->>Web: Luồng token [SSE]
+    Web-->>Doc: Câu trả lời, gỡ thông báo suy giảm
+  else LLM chính vẫn lỗi
+    P--xCB: Không phản hồi trong REQUEST_TIMEOUT
+    CB->>CB: Chuyển lại OPEN, bật lại đồng hồ OPEN_DURATION
+    CB->>F: generate(lô thử)
+    F-->>CB: Luồng token
+    CB-->>RR: Luồng token, degraded = true
+    RR-->>BE: Luồng token, degraded = true
+    BE-->>Web: Luồng token + cờ degraded [SSE]
+    Web-->>Doc: Câu trả lời + thông báo "Đang chạy chế độ suy giảm"
+  end
+  end

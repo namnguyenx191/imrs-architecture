@@ -1,0 +1,34 @@
+flowchart LR
+  subgraph Ingestion["Luồng nạp tri thức (Ingestion)"]
+    A[Tài liệu PDF phác đồ] -->|"tải lên nội bộ (HTTPS)"| B[DocumentParser]
+    B -->|"văn bản thô"| C[Chunker]
+    C -->|"chunk + metadata (doc_type, allowed_role)"| D1[EmbeddingService]
+    D1 -->|"vector + payload"| V1[VectorDBConnector]
+  end
+
+  subgraph Store["Tầng lưu trữ (mạng nội bộ)"]
+    E[("Qdrant: VectorStore + metadata allowed_role")]
+    PG[("PostgreSQL: người dùng, vai trò, audit_log")]
+  end
+
+  subgraph Query["Luồng truy vấn (Query)"]
+    U[Bác sĩ] -->|"câu hỏi + JWT (HTTPS/REST)"| W[WebUIController]
+    W -->|"POST /rag/query (HTTPS/REST)"| G[APIGateway]
+    G -->|"kiểm tra đầu vào, chuyển tiếp (HTTP/REST nội bộ)"| Q[QueryOrchestrator]
+    Q -->|"1. xác thực JWT, lấy vai trò"| AP[AccessPolicy]
+    Q -->|"2. tra cache theo (câu hỏi, vai trò)"| RC[ResponseCache]
+    Q -->|"3. sinh vector câu hỏi (HTTP/REST)"| D2[EmbeddingService]
+    Q -->|"4. top-k, filter allowed_role"| V2[VectorDBConnector]
+    Q -->|"5. câu hỏi + đoạn truy xuất"| R[PIIRedactor]
+    R -->|"6. văn bản đã che PII"| P[PromptBuilder]
+    P -->|"7. prompt (HTTP/REST, stream)"| L[LLM nội bộ]
+    L -->|"8. token trả lời (SSE)"| Q
+    Q -->|"9. ghi sự kiện (bất đồng bộ)"| AL[AuditLogger]
+  end
+
+  V1 -->|"upsert (gRPC)"| E
+  V2 -->|"search + filter (gRPC)"| E
+  AP -->|"đọc vai trò (SQL)"| PG
+  AL -->|"INSERT audit_log (SQL)"| PG
+  Q -->|"10. trả lời + trích dẫn (SSE)"| G
+

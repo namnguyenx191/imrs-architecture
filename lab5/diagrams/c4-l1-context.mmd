@@ -1,0 +1,23 @@
+flowchart TB
+  doctor(["<b>Bác sĩ</b><br/><i>[Person]</i><br/>Tải bệnh án, tra cứu phác đồ,<br/>xem tóm tắt bệnh án"]):::person
+  patient(["<b>Bệnh nhân</b><br/><i>[Person]</i><br/>Đọc tài liệu hướng dẫn<br/>dành cho bệnh nhân"]):::person
+  imrs["<b>IMRS</b><br/><i>[Software System]</i><br/>Intelligent Medical Record System:<br/>trích xuất bệnh án, trợ lý tra cứu phác đồ (RAG),<br/>tóm tắt bệnh án bằng LLM nội bộ"]:::system
+  his["<b>HIS</b><br/><i>[External System]</i><br/>Hệ thống thông tin bệnh viện:<br/>hồ sơ hành chính, lịch khám"]:::ext
+
+  doctor -->|"Tải bệnh án, đặt câu hỏi, nhận câu trả lời<br/>[HTTPS, mạng nội bộ]"| imrs
+  patient -->|"Tra cứu tài liệu hướng dẫn<br/>[HTTPS, mạng nội bộ]"| imrs
+  imrs -->|"Đọc thông tin hành chính bệnh nhân<br/>[REST nội bộ]"| his
+
+  subgraph legend["Chú giải"]
+    direction LR
+    l1(["Person"]):::person
+    l2["Hệ thống đang thiết kế"]:::system
+    l3["Hệ thống bên ngoài"]:::ext
+    l4["Mũi tên: hành động [giao thức]"]:::note
+  end
+  classDef person fill:#08427b,stroke:#052e56,color:#ffffff
+  classDef system fill:#1168bd,stroke:#0b4884,color:#ffffff
+  classDef ext fill:#8a8a8a,stroke:#5f5f5f,color:#ffffff
+  classDef container fill:#438dd5,stroke:#2e6295,color:#ffffff
+  classDef component fill:#85bbf0,stroke:#5d82a8,color:#000000
+  classDef note fill:#ffffff,stroke:#999999,color:#000000

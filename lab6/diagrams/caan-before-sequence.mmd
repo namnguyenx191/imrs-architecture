@@ -1,0 +1,18 @@
+sequenceDiagram
+  actor Doc as Bác sĩ
+  participant O as OrchestratorAgent
+  participant S as SummaryAgent
+  participant D as DrugInteractionAgent
+  participant K as SchedulingAgent
+  participant R as Redis (shared state)
+  Doc->>O: Yêu cầu tổng hợp
+  loop cho đến khi LLM trả lời "hoàn thành"
+    O->>S: Tóm tắt bệnh án
+    S-->>O: Bản tóm tắt
+    O->>D: Kiểm tra tương tác thuốc
+    D-->>O: Kết quả
+    O->>K: Đặt lịch tái khám
+    K-->>O: Đã ghi lịch
+    O->>R: Lưu trạng thái
+  end
+  O-->>Doc: Kết quả tổng hợp

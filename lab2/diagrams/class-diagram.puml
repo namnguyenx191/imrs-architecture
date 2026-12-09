@@ -1,0 +1,145 @@
+@startuml class-diagram
+title Record Parser Class Model
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam nodesep 45
+skinparam ranksep 50
+
+enum SourceType {
+  PDF
+  IMAGE
+  AUDIO_TRANSCRIPT
+}
+
+enum RecordStatus {
+  UPLOADED
+  PARSING
+  PARSED
+  FAILED
+}
+
+enum EntityType {
+  DISEASE
+  SYMPTOM
+  DRUG
+  DOSAGE
+  PROCEDURE
+  LAB_RESULT
+}
+
+class PatientRecord {
+  - recordId: String
+  - patientId: String
+  - sourceType: SourceType
+  - fileUri: String
+  - rawText: String
+  - sanitizedText: String
+  - status: RecordStatus
+  - uploadedBy: String
+  - uploadedAt: DateTime
+  + getRecordId(): String
+  + getRawText(): String
+  + getSanitizedText(): String
+  + setSanitizedText(text: String): void
+  + markStatus(status: RecordStatus): void
+}
+
+class RecordParser {
+  - extractionEngine: IExtractionEngine
+  - ocrService: IOcrService
+  - redactor: PIIRedactor
+  - minConfidence: float
+  + RecordParser(engine: IExtractionEngine, ocr: IOcrService, redactor: PIIRedactor)
+  + parseRecord(record: PatientRecord): MedicalEntities
+  + setExtractionEngine(engine: IExtractionEngine): void
+  - extractText(record: PatientRecord): String
+  - normalize(text: String): String
+  - filterLowConfidence(items: List<MedicalEntity>): List<MedicalEntity>
+}
+
+class MedicalEntities {
+  - recordId: String
+  - entitiesList: List<MedicalEntity>
+  - confidenceScores: Map<String, float>
+  - engineVersion: String
+  - extractedAt: DateTime
+  + add(entity: MedicalEntity): void
+  + filterByType(type: EntityType): List<MedicalEntity>
+  + getAverageConfidence(): float
+  + exportToJSON(): String
+}
+
+class MedicalEntity {
+  - text: String
+  - type: EntityType
+  - startOffset: int
+  - endOffset: int
+  - confidence: float
+  - normalizedCode: String
+  + getType(): EntityType
+  + getConfidence(): float
+  + toMap(): Map<String, Object>
+}
+
+interface IExtractionEngine <<interface>> {
+  + extract(text: String): List<MedicalEntity>
+  + getModelVersion(): String
+}
+
+class RuleBasedNEREngine {
+  - dictionary: Map<String, EntityType>
+  - patterns: List<Regex>
+  + extract(text: String): List<MedicalEntity>
+  + getModelVersion(): String
+}
+
+class TransformerNEREngine {
+  - modelPath: String
+  - device: String
+  - maxTokens: int
+  + extract(text: String): List<MedicalEntity>
+  + getModelVersion(): String
+}
+
+interface IOcrService <<interface>> {
+  + toText(fileUri: String, type: SourceType): String
+}
+
+class TesseractOcrService {
+  - language: String
+  + toText(fileUri: String, type: SourceType): String
+}
+
+class PIIRedactor {
+  - piiPatterns: List<Regex>
+  - maskToken: String
+  + redact(text: String): String
+  + containsPII(text: String): boolean
+}
+
+' ----- relationships -----
+RecordParser .right.> PatientRecord : uses
+RecordParser -down-> MedicalEntities : creates
+RecordParser "1" o-- "1" IExtractionEngine : extractionEngine
+RecordParser "1" o-- "1" IOcrService : ocrService
+RecordParser "1" --> "1" PIIRedactor : redactor
+MedicalEntities "1" *-- "0..*" MedicalEntity : contains
+MedicalEntity --> "1" EntityType
+PatientRecord --> "1" SourceType
+PatientRecord --> "1" RecordStatus
+
+RuleBasedNEREngine .up.|> IExtractionEngine
+TransformerNEREngine .up.|> IExtractionEngine
+TesseractOcrService .up.|> IOcrService
+
+legend right
+  |= Đường nối |= Ý nghĩa |
+  | ..> | Dependency (dùng tạm thời) |
+  | --> | Association có hướng |
+  | o-- | Aggregation (giữ tham chiếu, được tiêm vào) |
+  | *-- | Composition (sở hữu vòng đời) |
+  | ..~|> | Realization (hiện thực interface) |
+  | - / + | private / public |
+endlegend
+@enduml

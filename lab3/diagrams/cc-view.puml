@@ -1,0 +1,70 @@
+@startuml cc-view
+title IMRS - Component & Connector View (Runtime, xử lý âm thanh bất đồng bộ)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam componentStyle uml2
+skinparam nodesep 60
+skinparam ranksep 70
+left to right direction
+
+component "Webclient\n<<Browser SPA>>\n[1 instance / bác sĩ]" as Web {
+  portout "p_http_out" as web_http
+  portin "p_ws_in" as web_ws
+}
+
+component "APIGateway\n<<Reverse Proxy + Upload/Status API>>\n[Nginx + FastAPI, async I/O]" as GW {
+  portin "p_https" as gw_https
+  portout "p_ws" as gw_ws
+  portout "p_amqp_pub" as gw_pub
+  portin "p_amqp_sub" as gw_sub
+  portout "p_s3" as gw_s3
+  portout "p_sql" as gw_sql
+}
+
+component "MessageQueue\n<<RabbitMQ broker>>\nexchange: audio.events\nqueues: audio.transcribe (durable)\naudio.dlq, notify.doctor" as MQ {
+  portin "p_publish" as mq_pub
+  portout "p_deliver" as mq_del
+  portin "p_ack" as mq_ack
+  portout "p_notify" as mq_notify
+}
+
+component "TranscriptionWorker\n<<Python service, Whisper STT>>\n[N consumers, prefetch=1]" as Worker {
+  portin "p_consume" as wk_in
+  portout "p_ack_out" as wk_ack
+  portout "p_s3_get" as wk_s3
+  portout "p_sql_w" as wk_sql
+}
+
+database "Database\n<<PostgreSQL>>" as DB {
+  portin "p_5432" as db_in
+}
+
+storage "AudioFileStore\n<<MinIO, nội bộ>>" as FS {
+  portin "p_s3_api" as fs_in
+}
+
+' ----------- connectors (protocol annotated) -----------
+web_http --> gw_https : HTTPS/REST\nPOST /audio/upload (multipart)\nGET /audio/{jobId}
+gw_ws --> web_ws : WebSocket (WSS)\npush "transcription_done"
+gw_s3 --> fs_in : S3 API over HTTP\nPUT audio object
+gw_sql --> db_in : SQL / TCP 5432\nINSERT job (QUEUED)
+gw_pub --> mq_pub : AMQP 0-9-1\npublish persistent + publisher confirm
+mq_del --> wk_in : AMQP 0-9-1\nbasic.deliver (push, prefetch=1)
+wk_ack --> mq_ack : AMQP 0-9-1\nbasic.ack / basic.nack
+wk_s3 --> fs_in : S3 API over HTTP\nGET audio object
+wk_sql --> db_in : SQL / TCP 5432\nUPDATE job, INSERT transcription
+mq_notify --> gw_sub : AMQP 0-9-1\nconsume "transcription_done"
+
+legend right
+  |= Ký hiệu |= Ý nghĩa |
+  | Hộp component | Cấu phần runtime (tiến trình / dịch vụ đang chạy) |
+  | Ô vuông nhỏ trên viền | Cổng (Port): điểm giao tiếp có tên của cấu phần |
+  | Mũi tên có nhãn | Đầu nối (Connector) + giao thức, nối cổng ra → cổng vào |
+  | HTTPS/REST | Request/Response đồng bộ |
+  | WebSocket | Kênh đẩy hai chiều, giữ kết nối |
+  | AMQP 0-9-1 | Thông điệp bất đồng bộ qua broker |
+  | SQL / TCP | Truy cập CSDL quan hệ |
+  | S3 API | Lưu / đọc tệp nhị phân |
+  [N consumers] = nhiều thể hiện chạy song song (concurrency)
+endlegend
+@enduml

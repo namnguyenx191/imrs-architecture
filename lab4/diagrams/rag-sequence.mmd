@@ -1,0 +1,50 @@
+sequenceDiagram
+  autonumber
+  actor Doc as Bác sĩ
+  participant UI as WebUIController
+  participant GW as APIGateway
+  participant QO as QueryOrchestrator
+  participant AP as AccessPolicy
+  participant RC as ResponseCache
+  participant ES as EmbeddingService
+  participant VC as VectorDBConnector
+  participant VS as Qdrant (VectorStore)
+  participant PR as PIIRedactor
+  participant PB as PromptBuilder
+  participant LLM as LLM nội bộ
+  participant AL as AuditLogger
+
+  Doc->>UI: Nhập câu hỏi tra cứu phác đồ
+  UI->>GW: POST /rag/query (câu hỏi, JWT) [HTTPS/REST]
+  GW->>QO: chuyển tiếp sau khi kiểm tra đầu vào [HTTP/REST nội bộ]
+  QO->>AP: authorize(JWT)
+  AP-->>QO: vai trò đã xác thực phía máy chủ (doctor)
+  QO->>RC: get(hash(câu hỏi), vai trò)
+  RC-->>QO: cache miss
+  Note over QO,RC: Nếu cache hit: trả ngay câu trả lời đã lưu kèm trích dẫn, không truy xuất và không gọi LLM
+  QO->>ES: embed(câu hỏi) [HTTP/REST]
+  ES-->>QO: vector câu hỏi
+  QO->>VC: search(vector, k, vai trò)
+  VC->>VS: query top-k, filter allowed_role = doctor [gRPC]
+  VS-->>VC: danh sách đoạn + điểm Cosine
+  VC-->>QO: các đoạn được phép truy cập
+
+  alt Không có đoạn nào đạt ngưỡng tương đồng
+    QO-)AL: log(user, câu hỏi, kết quả = NO_MATCH)
+    QO-->>GW: 200 "Không tìm thấy tài liệu phù hợp" (không gọi LLM)
+    GW-->>UI: chuyển tiếp phản hồi
+    UI-->>Doc: Thông báo không tìm thấy, gợi ý diễn đạt lại
+  else Có đoạn phù hợp
+    QO->>PR: redact(câu hỏi + các đoạn)
+    PR-->>QO: văn bản đã che PII
+    QO->>PB: build(câu hỏi, đoạn, mã nguồn trích dẫn)
+    PB-->>QO: prompt
+    QO->>LLM: generate(prompt, stream = true) [HTTP/REST]
+    LLM-->>QO: luồng token trả lời
+    QO-->>GW: luồng token + danh sách trích dẫn [SSE]
+    GW-->>UI: chuyển tiếp luồng [SSE]
+    UI-->>Doc: Hiển thị câu trả lời kèm nguồn
+    QO->>RC: set(hash(câu hỏi), vai trò, câu trả lời)
+    RC-->>QO: OK
+    QO-)AL: log(user, câu hỏi, doc_id đã dùng, kết quả = ANSWERED)
+  end

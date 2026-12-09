@@ -1,0 +1,44 @@
+flowchart TB
+  doc(["Bác sĩ"]):::actor
+  subgraph appsrv["Máy chủ ứng dụng - tài khoản dịch vụ của backend"]
+    O["<b>OrchestratorAgent</b><br/>Lập kế hoạch bằng LLM<br/>Lặp tới khi LLM trả lời 'hoàn thành'"]:::agent
+    S["<b>SummaryAgent</b><br/>Đưa nguyên văn đoạn truy xuất<br/>vào prompt"]:::agent
+    D["<b>DrugInteractionAgent</b>"]:::agent
+    K["<b>SchedulingAgent</b><br/>Ghi lịch ngay khi agent quyết định"]:::agent
+    A["<b>DataAnalysisAgent</b>"]:::agent
+    CE["<b>CodeExecutionTool</b><br/>Chạy mã Python do LLM sinh<br/>trực tiếp trên máy chủ ứng dụng"]:::danger
+  end
+  LLM["LLM nội bộ<br/>(qua LLM Serving Gateway)"]:::infra
+  RAG["Phân hệ RAG (Lab 4)"]:::infra
+  DRUG["API CSDL tương tác thuốc"]:::infra
+  SCHED["API hệ thống lịch khám"]:::infra
+  R[("Redis dùng chung<br/>khóa task:&lt;id&gt;")]:::danger
+  FS["Tệp cấu hình, mạng nội bộ,<br/>dữ liệu của backend"]:::danger
+
+  doc -->|"Yêu cầu tổng hợp [HTTPS]"| O
+  O -->|"Lập kế hoạch, hỏi 'xong chưa?' [HTTP]"| LLM
+  O -->|"gọi"| S
+  O -->|"gọi"| D
+  O -->|"gọi"| K
+  O -->|"gọi"| A
+  S -->|"truy xuất [HTTP]"| RAG
+  D -->|"đọc [REST]"| DRUG
+  K -->|"GHI lịch, không xác nhận [REST]"| SCHED
+  A -->|"sinh và chạy mã"| CE
+  CE -.->|"toàn quyền của backend"| FS
+  O -->|"đọc/ghi"| R
+  S -->|"đọc/ghi"| R
+  D -->|"đọc/ghi"| R
+  K -->|"đọc/ghi"| R
+  A -->|"đọc/ghi"| R
+
+  subgraph legend["Chú giải"]
+    direction LR
+    l1["Agent"]:::agent
+    l2["Dịch vụ / hạ tầng"]:::infra
+    l3["Điểm yếu kiến trúc"]:::danger
+  end
+  classDef actor fill:#08427b,stroke:#052e56,color:#ffffff
+  classDef agent fill:#438dd5,stroke:#2e6295,color:#ffffff
+  classDef infra fill:#e0e0e0,stroke:#8a8a8a,color:#000000
+  classDef danger fill:#f8d7da,stroke:#c0392b,color:#000000

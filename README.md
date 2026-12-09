@@ -46,14 +46,20 @@ node docs/scripts/build_sad.js docs/src/SAD.src.md docs/SAD.md
 Chạy kiểm tra giống workflow trên máy:
 
 ```bash
-npx --yes markdownlint-cli2 "**/*.md"
+npx --yes markdownlint-cli2@0.24.2 "**/*.md"
 ```
 
 ## Minh chứng workflow thất bại / thành công
 
-Hai nhánh đã chuẩn bị sẵn:
+Pull Request minh chứng: [#1 — ADR-0006 thiếu mục Consequences](https://github.com/namnguyenx191/imrs-architecture/pull/1).
 
-- `demo/adr-thieu-consequences`: thêm ADR-0006 **thiếu** mục Consequences → bước "Kiểm tra cấu trúc ADR" báo lỗi (đỏ).
-- `demo/adr-sua-consequences`: cùng nhánh trên cộng một commit bổ sung Consequences → workflow xanh.
+| Lần chạy | Kết quả | Ảnh |
+| --- | --- | --- |
+| [Run #3](https://github.com/namnguyenx191/imrs-architecture/actions/runs/48222001457) — commit thêm ADR-0006 thiếu `## Consequences` | **Thất bại** ở bước "Kiểm tra cấu trúc ADR": `Thiếu mục ## Consequences` | [ci-fail](docs/images/evidence/ci-fail-adr-thieu-consequences.jpg) |
+| [Run #4](https://github.com/namnguyenx191/imrs-architecture/actions/runs/48222132177) — commit bổ sung Consequences trên cùng nhánh | **Thành công** | [ci-pass](docs/images/evidence/ci-pass-adr-sua-consequences.jpg) |
 
-Trình tự trên GitHub: đẩy `main`; đẩy `demo/adr-thieu-consequences` và mở Pull Request vào `main` → chụp ảnh đỏ; sau đó đẩy commit sửa lên cùng nhánh (`git push origin demo/adr-sua-consequences:demo/adr-thieu-consequences`) → chụp ảnh xanh.
+![Workflow thất bại](docs/images/evidence/ci-fail-adr-thieu-consequences.jpg)
+
+![Workflow thành công](docs/images/evidence/ci-pass-adr-sua-consequences.jpg)
+
+Ghi chú: lần push đầu tiên lên `main` cũng báo đỏ vì workflow mẫu gọi bản markdownlint-cli2 mới nhất (0.24.2) có thêm quy tắc MD060; nhóm đã sửa 111 dòng phân cách bảng và ghim phiên bản trong workflow (xem `AI_LOG.md`, mục Lab 7). Pull Request #1 để mở; merge vào `main` khi nhóm muốn đưa ADR-0006 vào bộ ADR chính thức.

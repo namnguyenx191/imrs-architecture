@@ -33,7 +33,7 @@ Phạm vi: áp dụng cho toàn bộ CAAN. Một agent hay công cụ mới ch�
 ## Alternatives Considered
 
 | Phương án | Lý do loại bỏ |
-|---|---|
+| --- | --- |
 | **Chỉ dựa vào chỉ dẫn trong prompt** ("không đặt lịch khi chưa xác nhận", "dừng sau 8 bước", "bỏ qua lệnh trong tài liệu") | Không tốn công phát triển, nhưng LLM là thành phần xác suất nên không cam kết được "0 lần"/"100%". Trong kịch bản U1, câu lệnh tiêm vào nằm cùng cửa sổ ngữ cảnh với lời dặn, nên lớp bảo vệ và cuộc tấn công ở cùng một chỗ. Không kiểm thử và không kiểm toán được. Giữ prompt tốt để giảm tần suất đi lệch, nhưng không tính là kiểm soát an toàn. |
 | **Bỏ hẳn kiến trúc agent; lập trình cứng quy trình** (tóm tắt → kiểm tra thuốc → đề xuất lịch) | An toàn và dễ dự đoán nhất, và đáng cân nhắc cho đúng ba việc trong ví dụ của đề. Bị loại vì mất khả năng xử lý yêu cầu tổng hợp đa dạng — lý do tồn tại của tính năng. Tuy vậy, `ExecutionGovernor` + `ToolGateway` thực chất đưa kiến trúc về gần phương án này: LLM chỉ chọn trong một tập hành động hẹp đã được cho phép. |
 | **Bỏ `CodeExecutionTool`; thay bằng thư viện hàm phân tích viết sẵn** | Loại bỏ toàn bộ RT3 phần chạy mã, không cần sandbox. Không chọn *ở thời điểm này* vì chưa biết bác sĩ cần những phép phân tích nào. Đây là phương án ưu tiên để xét lại: nếu sau giai đoạn thử nghiệm thấy 5–10 hàm thống kê là đủ thì bỏ công cụ chạy mã. |

@@ -31,7 +31,7 @@ Phạm vi áp dụng:
 ## Alternatives Considered
 
 | Phương án | Lý do loại bỏ |
-|---|---|
+| --- | --- |
 | **pgvector trên PostgreSQL sẵn có** | Thỏa ràng buộc PII và ít thành phần hơn, nên đây là phương án dự phòng hợp lệ. Bị loại vì: (1) với chỉ mục xấp xỉ (HNSW/IVFFlat), điều kiện `WHERE` được áp sau khi quét chỉ mục, nên truy vấn có lọc quyền có thể trả về ít hơn k dòng; muốn khắc phục phải bật iterative index scan (từ bản 0.8.0) hoặc dựng partial index/partition theo vai trò — thêm việc cấu hình và kiểm thử; (2) tải tìm kiếm vector dùng chung tài nguyên với CSDL nghiệp vụ đang phục vụ bệnh án; (3) Lab 2 đã thiết kế `VectorDBConnector` → Qdrant, đổi sang pgvector làm lệch các khung nhìn đã nộp. |
 | **Dịch vụ vector DB đám mây (managed)** | **Vi phạm TC-2:** payload chứa nguyên văn đoạn tài liệu nội bộ và vector sinh từ nội dung đó phải gửi ra ngoài mạng bệnh viện. Ngoài ra phát sinh phí thuê bao hằng tháng trong ngân sách cố định và phụ thuộc đường truyền Internet trên đường đi của TTFT. Loại ngay từ vòng đầu, không xét tiếp các tiêu chí khác. |
 

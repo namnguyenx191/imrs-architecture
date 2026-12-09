@@ -16,7 +16,7 @@ jobs:
           node-version: '20'
 
       - name: Lint Markdown
-        run: npx --yes markdownlint-cli2 "**/*.md"
+        run: npx --yes markdownlint-cli2@0.24.2 "**/*.md"
 
       - name: Kiểm tra cấu trúc ADR
         run: |

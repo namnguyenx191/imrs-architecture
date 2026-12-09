@@ -17,7 +17,7 @@ Driver và ràng buộc:
 Số liệu từ `capacity-estimation.xlsx` (giả định minh họa của đề: 100 bác sĩ, 1 câu hỏi / 30 s; lô 1 / 4 / 8 mất 0,4 / 0,6 / 0,9 s):
 
 | Cấu hình | Tải đến λ | Thông lượng tối đa μ | Hệ số sử dụng ρ | W + T(b) | W + 2·T(b) |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | Lô 1 | 3,33 req/s | 2,50 req/s | **1,33** (quá tải) | — | — |
 | Lô 4 | 3,33 req/s | 6,67 req/s | **0,50** | 0,65 s | 1,25 s |
 | Lô 8 | 3,33 req/s | 8,89 req/s | **0,375** | 0,95 s | 1,85 s |
@@ -27,7 +27,7 @@ Số liệu từ `capacity-estimation.xlsx` (giả định minh họa của đ�
 Số liệu từ mô phỏng `batching_sim.py` (300 s, 951 yêu cầu, seed 42):
 
 | BATCH_SIZE | MAX_WAIT | Lô trung bình | Trễ trung bình | p95 | Max |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | 1 | 50 ms | 1,00 | 38,78 s | 76,66 s | 80,64 s |
 | 4 | 50 ms | 1,91 | 0,78 s | 1,11 s | 1,50 s |
 | 8 | 50 ms | 1,96 | 0,78 s | 1,13 s | 1,39 s |
@@ -48,7 +48,7 @@ Hai tham số là cấu hình của Gateway (biến môi trường), không vi�
 ## Alternatives Considered
 
 | Phương án | Lý do loại bỏ |
-|---|---|
+| --- | --- |
 | **Không gom lô (lô 1)** | ρ = 3,33 / 2,50 = 1,33 > 1: hàng đợi tăng khoảng 0,83 yêu cầu mỗi giây. Mô phỏng: sau 300 s còn tồn 221 yêu cầu, trễ trung bình 38,78 s. Vi phạm ASR-1. Muốn dùng lô 1 phải có thêm GPU — vi phạm TC-1/BC-1. |
 | **BATCH_SIZE = 8, MAX_WAIT = 50 ms** | Dự trữ năng lực lớn hơn (ρ = 0,375) nhưng ở tải cao điểm dự kiến thì không nhanh hơn lô 4: mô phỏng cho cùng trễ trung bình 0,78 s vì lô hiếm khi đầy (trung bình 1,96). Khi tải đột biến làm lô đầy thật, một lô chạy 0,9 s và yêu cầu vừa lỡ lô chờ tới 1,85 s > 1,5 s. Lô 4 chặn thời gian một lô ở 0,6 s (trường hợp tương ứng: 1,25 s). |
 | **MAX_WAIT = 500 ms** | Lô lớn hơn (trung bình 3,12 với lô 4) nhưng mỗi yêu cầu đầu lô chờ thêm tới 0,5 s; mô phỏng cho p95 = 1,52 s (lô 4) và 1,79 s (lô 8), vượt giới hạn TTFT. |

@@ -7,7 +7,7 @@ Nhóm: Nguyễn Nam, Nguyễn Hữu Phước, Lê Đình Gia Bảo, Nguyễn Vă
 ## Đọc từ đâu
 
 | Muốn xem | Tệp |
-|---|---|
+| --- | --- |
 | Hồ sơ kiến trúc đầy đủ (arc42, 12 mục, ma trận truy vết, Executive Summary, LLMOps) | [`docs/SAD.md`](docs/SAD.md) |
 | Quyết định kiến trúc | [`adr/`](adr/) — ADR-0001 đến ADR-0005 |
 | Nhật ký sử dụng AI Lab 4–7 | [`AI_LOG.md`](AI_LOG.md) |

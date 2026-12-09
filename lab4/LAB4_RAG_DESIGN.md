@@ -26,7 +26,7 @@
 ### 1.2 Bảng Architectural Drivers
 
 | Mã | Nhóm | Mô tả | Liên quan ASR / ràng buộc của Lab 1 | Ưu tiên | Nguồn |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | DR-01 | Chức năng | Bác sĩ đặt câu hỏi bằng ngôn ngữ tự nhiên; hệ thống truy xuất các đoạn phác đồ liên quan và LLM tổng hợp câu trả lời **có trích dẫn nguồn** (tên tài liệu, trang) | Bối cảnh Lab 1 (tra cứu phác đồ qua chat) | Cao | AI đề xuất – giữ nguyên |
 | DR-02 | Chức năng | Nạp tri thức từ khoảng 5.000 PDF nội bộ: trích xuất văn bản → chia đoạn → sinh vector → lưu kèm metadata | Bối cảnh Lab 4 | Cao | AI đề xuất – giữ nguyên |
 | DR-03 | Chất lượng – Security | **Phân quyền truy xuất theo vai trò:** phác đồ chuyên môn chỉ trả cho bác sĩ; tài liệu hướng dẫn trả cho cả bệnh nhân. Vai trò do máy chủ xác thực, không tin giá trị client khai báo | ASR-2 (0% rò rỉ) | Cao | AI đề xuất – giữ nguyên |
@@ -45,7 +45,7 @@
 ### 1.3 Kết quả đối chiếu với Lab 1
 
 | Loại sai lệch | Nội dung | Cách xử lý |
-|---|---|---|
+| --- | --- | --- |
 | **AI bỏ sót** | Không phát hiện driver nào của Lab 1 bị thiếu so với context pack. Lưu ý: AI chỉ thấy context pack, không thấy `LAB1_REPORT.md` gốc, nên phải tự đối chiếu lại với báo cáo gốc | Đối chiếu thủ công từng ASR và ràng buộc |
 | **AI tự suy diễn không có căn cứ** | (1) Dùng các số ví dụ trong đề Lab 1 (1,5 s; 5 s) như số đã chốt. (2) Áp ASR-3 — vốn viết cho tác vụ *phân tích bệnh án* — sang tính năng tra cứu | (1) Đối chiếu với `LAB1_REPORT.md`: ba con số trùng khớp với ASR-1/2/3; ghi nguồn ở DR-04 và đầu báo cáo. (2) Ghi rõ đây là mở rộng ở DR-09 |
 | **AI diễn đạt thiếu** | DR-06 (Modifiability) được viết như một ASR nhưng không có Response Measure | Ghi rõ "chưa có Response Measure"; không tự đặt số vì đề cấm tự đặt số liệu mới |
@@ -60,7 +60,7 @@ Thang đánh giá: ✅ tốt · ⚠️ chấp nhận được, có điều kiệ
 ### 2.1 D1 — Kho lưu trữ vector
 
 | Tiêu chí (driver) | Qdrant tự triển khai nội bộ | pgvector trên PostgreSQL sẵn có | Vector DB đám mây (managed) |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Độ trễ (DR-04) | ✅ Dịch vụ chuyên dụng; lọc payload ngay trong lúc duyệt HNSW | ⚠️ Đủ dùng ở quy mô này, nhưng dùng chung tài nguyên với CSDL nghiệp vụ; truy vấn có lọc cần cấu hình thêm | ⚠️ Thêm một chặng mạng Internet trên đường đi của TTFT |
 | Bảo mật / lọc quyền (DR-03) | ✅ Filter theo payload index trong truy vấn | ⚠️ `WHERE` áp sau khi quét chỉ mục xấp xỉ; cần iterative scan (≥ 0.8.0) hoặc partial index | ⚠️ Tùy nhà cung cấp |
 | Chi phí (DR-11) | ✅ Mã nguồn mở, chạy trên máy chủ sẵn có | ✅ Không thêm gì | ❌ Phí thuê bao định kỳ |
@@ -72,7 +72,7 @@ Thang đánh giá: ✅ tốt · ⚠️ chấp nhận được, có điều kiệ
 ### 2.2 D2 — Dịch vụ embedding
 
 | Tiêu chí (driver) | Mô hình mã nguồn mở đa ngôn ngữ chạy nội bộ | API embedding của nhà cung cấp đám mây |
-|---|---|---|
+| --- | --- | --- |
 | Độ trễ (DR-04) | ✅ Gọi trong mạng LAN; ⚠️ nếu dùng chung GPU với LLM thì tranh chấp VRAM | ⚠️ Phụ thuộc Internet và giới hạn tần suất của nhà cung cấp |
 | Bảo mật (DR-03, DR-07) | ✅ Câu hỏi và tài liệu không rời máy chủ | ❌ Câu hỏi của bác sĩ (có thể chứa thông tin bệnh nhân) và nội dung tài liệu được gửi cho bên thứ ba |
 | Chi phí (DR-11) | ✅ Không phí theo lượt gọi | ⚠️ Trả theo token, cả lúc nạp 5.000 PDF lẫn mỗi câu hỏi |
@@ -84,7 +84,7 @@ Thang đánh giá: ✅ tốt · ⚠️ chấp nhận được, có điều kiệ
 ### 2.3 D3 — Cơ chế phân quyền truy xuất
 
 | Tiêu chí (driver) | Pre-filter (lọc metadata trong truy vấn vector) | Post-filter (lọc sau khi truy xuất) | Tách collection theo vai trò |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Độ trễ (DR-04) | ✅ Một truy vấn, đủ k kết quả | ⚠️ Phải lấy dư k×n để bù phần bị loại | ⚠️ Bác sĩ phải truy vấn nhiều collection rồi trộn kết quả |
 | Bảo mật (DR-03) | ✅ Đoạn ngoài quyền không rời kho | ❌ Đoạn ngoài quyền đã nằm trong bộ nhớ ứng dụng trước khi bị loại | ✅ Cách ly vật lý |
 | Chi phí | ✅ | ✅ | ⚠️ Nhân bản tài liệu dùng chung |
@@ -96,7 +96,7 @@ Thang đánh giá: ✅ tốt · ⚠️ chấp nhận được, có điều kiệ
 ### 2.4 Kiểm chứng các khẳng định kỹ thuật của AI
 
 | # | Khẳng định của AI | Kết quả | Nguồn đối chiếu | Ghi chú |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | K1 | Qdrant áp bộ lọc **trong lúc** duyệt đồ thị HNSW (filterable HNSW) chứ không lọc sau; cần payload index cho trường dùng để lọc | **Đúng**, nhưng **thiếu** một điều kiện | Qdrant, *Filtering in Vector Search* — <https://qdrant.tech/articles/vector-search-filtering/> ; *Indexing* — <https://qdrant.tech/documentation/indexing/> | Tài liệu nêu thêm: payload index phải được tạo **trước khi nạp dữ liệu**; tạo sau thì phải dựng lại chỉ mục HNSW mới có các cạnh phục vụ lọc. Bản so sánh ban đầu của AI không nhắc điều này → đã đưa vào ADR-0001, ADR-0002 |
 | K2 | Với pgvector + chỉ mục xấp xỉ (HNSW/IVFFlat), điều kiện `WHERE` được áp sau khi quét chỉ mục nên truy vấn có lọc có thể trả về ít dòng hơn `LIMIT`; từ bản 0.8.0 có iterative index scan để quét tiếp | **Đúng** | pgvector README, mục *Filtering* và *Iterative Index Scans* — <https://github.com/pgvector/pgvector> ; thông báo phát hành 0.8.0 — <https://www.postgresql.org/about/news/pgvector-0.8.0-released-2952/> | Iterative scan mặc định tắt, phải bật `hnsw.iterative_scan` |
 | K3 | `BAAI/bge-m3` là mô hình embedding đa ngôn ngữ (hơn 100 ngôn ngữ), vector 1024 chiều, đầu vào tối đa 8192 token, giấy phép MIT | **Đúng** | Model card `BAAI/bge-m3` — <https://huggingface.co/BAAI/bge-m3> (đối chiếu qua bản sao model card tại <https://build.nvidia.com/baai/bge-m3/modelcard>) | |
@@ -235,7 +235,7 @@ sequenceDiagram
 #### A. Hoàn thiện khung sơ đồ của đề bài (các `TODO`)
 
 | # | Thiếu trong khung của đề | Đã bổ sung |
-|---|---|---|
+| --- | --- | --- |
 | A1 | `%% TODO: bổ sung PIIRedactor, AccessPolicy, AuditLogger, ResponseCache` | Thêm đủ bốn thành phần vào luồng truy vấn |
 | A2 | `%% TODO: ghi nhãn giao thức trên các mũi tên` — các mũi tên `A→B`, `B→C`, `C→D`, `D→E`, `U→Q`, `Q→D2`, `Q→P`, `P→L`, `L→Q` chưa có nhãn | Mọi mũi tên có nhãn hành động và/hoặc giao thức (HTTPS/REST, gRPC, SQL, SSE) |
 | A3 | `Q` và `D` nối thẳng vào kho vector | Thêm `VectorDBConnector` (Persistence Layer của Lab 2); chỉ thành phần này nối tới Qdrant |
@@ -244,7 +244,7 @@ sequenceDiagram
 #### B. Lỗi trong bản sơ đồ đầu tiên do AI sinh, phát hiện khi rà soát theo bốn tiêu chí của đề
 
 | # | Tiêu chí | Lỗi trong bản AI sinh | Đã sửa thành |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | B1 | Tên nhất quán với Lab 2–3 | `WebUIController` gọi thẳng `QueryOrchestrator`, bỏ qua `APIGateway` đã có ở C&C View của Lab 3 | Thêm `APIGateway` giữa hai thành phần, ở cả sơ đồ luồng và Sequence Diagram |
 | B2 | Thành phần bảo mật | Driver DR-07 (chống injection qua câu hỏi) không có thành phần nào chịu trách nhiệm trên sơ đồ | Gán việc kiểm tra đầu vào cho `APIGateway`, ghi trên nhãn mũi tên. Không thêm thành phần mới để tránh phần tử thừa |
 | B3 | Hiển thị rõ ràng | AI vẽ hai đường nét đứt nối các nút trùng tên (`EmbeddingService`, `VectorDBConnector`) giữa hai luồng, làm sơ đồ rối và dễ hiểu nhầm là luồng dữ liệu | Bỏ hai đường nét đứt, thay bằng ghi chú dưới sơ đồ |
@@ -264,7 +264,7 @@ sequenceDiagram
 ## 4. Nhiệm vụ 4 — ADR
 
 | ADR | Điểm quyết định | Quyết định |
-|---|---|---|
+| --- | --- | --- |
 | [ADR-0001](../adr/0001-chon-vector-store.md) | D1 – Kho lưu trữ vector | Qdrant tự triển khai trong mạng nội bộ |
 | [ADR-0002](../adr/0002-co-che-phan-quyen-truy-xuat.md) | D3 – Cơ chế phân quyền truy xuất | Pre-filter theo `allowed_role`, vai trò do `AccessPolicy` phía máy chủ xác định |
 
@@ -318,7 +318,7 @@ cos(a, c)   = 0.8 (cùng độ dài, khác hướng)
 ## 6. Đối chiếu sản phẩm bàn giao
 
 | Yêu cầu của đề | Vị trí |
-|---|---|
+| --- | --- |
 | Bảng Architectural Drivers có cột Nguồn (≥ 8 dòng; có TTFT, phân quyền theo vai trò, thay embedding, dữ liệu không rời mạng) | Mục 1.2 — 12 dòng; DR-04, DR-03, DR-06, DR-05 |
 | Bảng so sánh 3 điểm quyết định kèm kết quả kiểm chứng | Mục 2.1–2.4 |
 | Sơ đồ luồng RAG và Sequence Diagram (mã Mermaid và ảnh) | Mục 3.1, 3.2; `diagrams/`, `images/` |

@@ -5,7 +5,7 @@ Người rà soát: Claude, theo checklist của Lab Manual. Ngày: 2026-12-09. 
 ## Kết quả theo checklist
 
 | # | Tiêu chí | Cách kiểm tra | Kết quả | Xử lý |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | 1 | Thuật ngữ nhất quán với Glossary | Đối chiếu các thuật ngữ chính (TTFT, RAG, CAAN, PII, ADR, Circuit Breaker, golden set, canary, Data Drift, Utility Tree, Risk Theme, `degraded`, `allowed_role`) với mục 12 | Đủ mục. Phát hiện hai cách viết cùng một thành phần: "Qdrant (VectorStore)" trong sơ đồ Lab 4 và "Vector Store" trong C4 Lab 5; "LLM nội bộ" (Lab 4) và "Primary LLM Worker" (Lab 5) | Thêm mục Glossary "Vector Store"; mục "Primary LLM Worker" ghi rõ tên cũ "LLM nội bộ". Không sửa sơ đồ gốc của Lab 4, 5 |
 | 2 | Mỗi ASR truy vết được tới quyết định và sơ đồ | Đọc mục 10.3 | Bản nháp: ASR-3 không có ADR | Thêm ADR-0005; sau khi sửa, mỗi ASR có ≥ 1 ADR và ≥ 2 sơ đồ |
 | 3 | Không mâu thuẫn giữa các mục, tên thành phần khớp giữa mục 5 và mục 6 | Script: lấy mọi tên dạng `CamelCase` trong code span của SAD (31 tên), tìm trong toàn bộ sơ đồ `.mmd`, `.puml` và báo cáo Lab | 31/31 tên có trong nguồn gốc. Phát hiện mâu thuẫn mã ràng buộc giữa Lab 1 và các ADR; `AuditLogger` bị mô tả như hai thành phần | Thống nhất mã theo ADR, thêm cột đối chiếu (mục 2); ghi rõ một `AuditLogger` (mục 5.2) |

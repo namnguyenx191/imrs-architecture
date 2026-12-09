@@ -14,7 +14,7 @@
 Hai ASR đầu vào: **ASR-1 Performance** (100 kết nối đồng thời, TTFT trong giới hạn) và **ASR-3 Availability** (LLM chính mất kết nối → tự chuyển mô hình dự phòng, ứng dụng không sập).
 
 | # | Chiến thuật | Nhóm | ASR phục vụ | Thành phần hiện thực | Tác động phụ (Trade-off) |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | 1 | **Schedule Resources** (dynamic batching) | Performance – Manage Resources | ASR-1: thông lượng giờ cao điểm | `BatchScheduler` | Mỗi yêu cầu chờ thêm tối đa MAX_WAIT để gom lô; lô càng lớn thì mỗi yêu cầu trong lô càng chờ lâu |
 | 2 | **Bound Queue Sizes** | Performance – Manage Resources | ASR-1: giữ TTFT không tăng vô hạn khi quá tải | `BatchScheduler` (độ dài hàng đợi tối đa; đầy thì trả 503) | Yêu cầu bị từ chối lúc đột biến tải; bác sĩ phải gửi lại |
 | 3 | **Maintain Multiple Copies of Data** (cache câu trả lời) | Performance – Manage Resources | ASR-1: câu hỏi trùng không tốn GPU | `ResponseCache` + Cache Store (Redis) | Câu trả lời cũ khi phác đồ được cập nhật → phải xóa cache theo tài liệu; khóa cache thiếu vai trò sẽ làm lộ nội dung chéo vai trò |
@@ -286,7 +286,7 @@ SHOW_LEGEND()
 ### 2.4 Bảng rà soát sơ đồ AI
 
 | # | Tiêu chí rà soát | Đạt? | Lỗi AI đã sửa |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 1 | Mỗi phần tử có tên, loại, công nghệ và trách nhiệm rõ ràng | Đạt sau khi sửa | Bản đầu AI dùng cú pháp C4 riêng của Mermaid (`C4Context`): nhãn quan hệ đè lên hộp phần tử, không đọc được công nghệ. Đổi sang `flowchart` với nhãn ba dòng *Tên / [Loại: công nghệ] / trách nhiệm* và màu theo quy ước C4. Web App và API Gateway chưa có công nghệ cụ thể ở Lab 2–3 nên ghi mức chung ("SPA trên trình duyệt", "Reverse proxy") thay vì để AI tự chọn sản phẩm |
 | 2 | Mọi quan hệ có nhãn hành động và giao thức | Đạt sau khi sửa | Ở Level 3, AI vẽ thêm quan hệ `RateLimiter → Cache Store` làm hai nhãn đè nhau; quan hệ này cũng không có căn cứ (token bucket cho một tiến trình gateway giữ trong bộ nhớ là đủ). Đã bỏ quan hệ, sửa mô tả `RateLimiter` thành "Token bucket trong bộ nhớ" và sửa mô tả Cache Store ở Level 2 cho khớp |
 | 3 | Không có phần tử "ma" do AI tự thêm mà không có lý do | Đạt | Ba container ngoài danh sách của đề đều có lý do (mục 2.2). Không thêm Prometheus/Grafana: `MetricsExporter` chỉ phơi số đo, hệ giám sát để Lab 7 (LLMOps) quyết định |
@@ -382,7 +382,7 @@ sequenceDiagram
 #### Kiểm tra theo yêu cầu của đề
 
 | Yêu cầu | Vị trí trên sơ đồ |
-|---|---|
+| --- | --- |
 | LLM chính quá thời gian chờ nhiều lần | Giai đoạn 1, khối `loop` 3 yêu cầu liên tiếp; mũi tên `--x` là lời gọi không có phản hồi |
 | Trạng thái **Closed** | Ghi chú đầu sơ đồ và Giai đoạn 1 |
 | Trạng thái **Open**; yêu cầu chuyển sang Fallback Worker | Bước chuyển OPEN cuối Giai đoạn 1; Giai đoạn 2 không còn lời gọi nào tới Primary |
@@ -481,7 +481,7 @@ Bảng tính: [`capacity-estimation.xlsx`](capacity-estimation.xlsx) — 5 sheet
 ### 4.1 Giả định
 
 | Tham số | Giá trị | Nguồn |
-|---|---|---|
+| --- | --- | --- |
 | Tải giờ cao điểm | 100 bác sĩ, mỗi người 1 câu hỏi / 30 s | Đề Lab 5 |
 | Thời gian GPU xử lý một lô | lô 1: 0,4 s · lô 4: 0,6 s · lô 8: 0,9 s | Đề Lab 5 (giả định minh họa) |
 | MAX_WAIT_TIME | 50 ms | Đề Lab 5 |
@@ -494,7 +494,7 @@ Bảng tính: [`capacity-estimation.xlsx`](capacity-estimation.xlsx) — 5 sheet
 - Hệ số sử dụng GPU: **ρ = λ / μ**; ρ ≥ 1 thì yêu cầu đến nhanh hơn khả năng xử lý, hàng đợi tăng vô hạn
 
 | Kích thước lô b | T(b) (s) | λ (req/s) | μ (req/s) | ρ | Đáp ứng tải? | Dự trữ năng lực (μ/λ − 1) |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | 1 | 0,4 | 3,33 | 2,50 | **1,33** | **Không — quá tải** | −25% |
 | 4 | 0,6 | 3,33 | 6,67 | **0,50** | Có | +100% |
 | 8 | 0,9 | 3,33 | 8,89 | **0,375** | Có | +167% |
@@ -504,7 +504,7 @@ Bảng tính: [`capacity-estimation.xlsx`](capacity-estimation.xlsx) — 5 sheet
 ### 4.3 Kiểm chứng bằng tay
 
 | Đại lượng | Phép tính tay | Kết quả tay | Bảng tính | Kết luận |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | Tải đến λ | 100 ÷ 30 | 3,3333 | 3,3333 | Khớp |
 | μ, lô 4 | 4 ÷ 0,6 | 6,6667 | 6,6667 | Khớp |
 | ρ, lô 4 | 3,3333 ÷ 6,6667 | 0,5000 | 0,5000 | Khớp |
@@ -520,7 +520,7 @@ Sheet *Kiểm chứng tay* so số gõ tay với ô công thức và báo "LỆC
 Ước lượng độ trễ đầu tiên của AI chỉ có một công thức: `W + T(b)` (chờ gom lô rồi chạy lô). Công thức này chỉ đúng khi yêu cầu đến lúc **GPU đang rảnh**. Nếu yêu cầu đến ngay sau khi một lô vừa bắt đầu chạy, nó phải chờ lô đó xong, rồi mới tới lượt lô của mình. Đã thêm cột thứ hai `W + 2·T(b)` cho trường hợp "vừa lỡ một lô đầy":
 
 | b | GPU rảnh: W + T(b) | Vừa lỡ một lô đầy: W + 2·T(b) | So với TTFT 1,5 s |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 4 | 0,05 + 0,6 = **0,65 s** | 0,05 + 1,2 = **1,25 s** | Đạt cả hai |
 | 8 | 0,05 + 0,9 = **0,95 s** | 0,05 + 1,8 = **1,85 s** | Vượt khi lỡ lô đầy |
 
@@ -583,7 +583,7 @@ Như vậy quanh giá trị 50 ms, độ trễ khá "phẳng" (1 ms và 50 ms ch
 ## 6. Đối chiếu sản phẩm bàn giao
 
 | Yêu cầu của đề | Vị trí |
-|---|---|
+| --- | --- |
 | Bảng ánh xạ chiến thuật (≥ 6 dòng) | Mục 1 — 11 dòng |
 | Ba sơ đồ C4 Level 1–3 (mã nguồn và ảnh) | Mục 2.1–2.3; `diagrams/`, `images/` |
 | Deployment View và Sequence Diagram kịch bản lỗi (mã nguồn và ảnh) | Mục 3 |

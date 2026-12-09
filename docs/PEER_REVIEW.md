@@ -24,7 +24,7 @@ Các câu này là những điểm AI review không đánh giá được (`docs/
 Đường dẫn Pull Request: *(điền sau khi mở PR trên GitHub)*
 
 | # | Người bình luận | Vị trí | Nội dung bình luận | Phản hồi của nhóm | AI review đã phát hiện chưa? |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | 1 | | | | | |
 | 2 | | | | | |
 | 3 | | | | | |

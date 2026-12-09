@@ -1,7 +1,7 @@
 # Hồ sơ kiến trúc phần mềm (SAD) — Intelligent Medical Record System (IMRS)
 
 | | |
-|---|---|
+| --- | --- |
 | **Môn học** | CMU-SE 403 — Kiến trúc và Thiết kế Phần mềm (tích hợp AI/ML) |
 | **Khuôn mẫu** | arc42 (12 mục) |
 | **Phiên bản** | 1.0 — 2026-12-09 |
@@ -55,7 +55,7 @@
 ### Ba rủi ro cần Ban giám đốc theo dõi
 
 | Rủi ro | Hậu quả | Cách kiểm soát |
-|---|---|---|
+| --- | --- | --- |
 | Giờ cao điểm câu trả lời chậm sát giới hạn 1,5 giây | Bác sĩ phải chờ lâu hơn cam kết | Theo dõi tự động, cảnh báo khi vượt ngưỡng trong 5 phút liên tục |
 | Một phác đồ chuyên môn bị gắn nhầm nhãn "dành cho bệnh nhân" | Bệnh nhân đọc được tài liệu không dành cho họ | Người thứ hai duyệt nhãn trước khi nạp tài liệu |
 | Trợ lý AI làm sai do đọc phải tài liệu có câu lệnh ẩn | Thao tác sai trên hệ thống thật | AI không tự ghi được gì; mọi thao tác ghi cần bác sĩ xác nhận |
@@ -67,7 +67,7 @@
 IMRS cho phép bác sĩ tải lên bệnh án không cấu trúc (PDF, ảnh chụp đơn thuốc), tự động trích xuất thực thể y khoa (NER), tra cứu phác đồ điều trị qua giao diện chat tích hợp AI (kiến trúc RAG trên khoảng 5.000 tài liệu PDF nội bộ, Lab 4) và chép lời dặn ghi âm thành văn bản (Lab 3). Phần mở rộng là trợ lý hành chính lâm sàng đa tác nhân CAAN (Lab 6).
 
 | Chức năng | Mô tả | Nguồn |
-|---|---|---|
+| --- | --- | --- |
 | Nhận dạng bệnh án | Tải PDF/ảnh, trích xuất bệnh, thuốc, liều dùng (`RecordParser`) | Lab 1, Lab 2 |
 | Tra cứu phác đồ | Hỏi bằng ngôn ngữ tự nhiên, trả lời có trích dẫn, lọc theo vai trò | Lab 4 |
 | Chép lời dặn | Tải tệp âm thanh, xử lý Speech-to-Text bất đồng bộ (`TranscriptionWorker`) | Lab 3 |
@@ -79,7 +79,7 @@ IMRS cho phép bác sĩ tải lên bệnh án không cấu trúc (PDF, ảnh ch�
 Ba ASR của Lab 1 (`lab1/LAB1_REPORT.md`, mục 3) là ba mục tiêu chất lượng quan trọng nhất:
 
 | Ưu tiên | Mã | Thuộc tính | Mục tiêu (Response Measure) |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 1 | ASR-2 | Security (PII) | 0% bản ghi ngoài quyền bị trả về; 100% yêu cầu bị chặn có nhật ký bảo mật trong ≤ 1 s |
 | 2 | ASR-1 | Performance | TTFT p95 ≤ 1,5 s, p99 ≤ 2,5 s khi 100 kết nối đồng thời; lỗi/timeout < 1% |
 | 3 | ASR-3 | Availability | Phát hiện LLM lỗi ≤ 3 s; chuyển sang mô hình dự phòng ≤ 5 s; 0 lần ứng dụng chính bị sập |
@@ -87,7 +87,7 @@ Ba ASR của Lab 1 (`lab1/LAB1_REPORT.md`, mục 3) là ba mục tiêu chất l�
 ### 1.3 Stakeholders
 
 | Stakeholder | Mối quan tâm | Mục liên quan |
-|---|---|---|
+| --- | --- | --- |
 | Ban giám đốc bệnh viện | Chi phí trong 15.000 USD, kịp 4 tháng, qua đợt đánh giá chuẩn quốc tế | Tóm tắt điều hành, mục 2, 11 |
 | Bác sĩ | Trả lời nhanh, có nguồn, không bị hệ thống tự làm thay việc ghi | 1.2, 6, 8.3 |
 | Bệnh nhân | Chỉ thấy tài liệu hướng dẫn dành cho mình; dữ liệu không bị lộ | 8.1 |
@@ -101,7 +101,7 @@ Ba ASR của Lab 1 (`lab1/LAB1_REPORT.md`, mục 3) là ba mục tiêu chất l�
 SAD dùng bộ mã của `context-pack.md` (cũng là mã các ADR dẫn chiếu). Cột cuối đối chiếu với mã trong `lab1/LAB1_REPORT.md`.
 
 | Mã | Loại | Ràng buộc | Hệ quả bắt buộc lên kiến trúc | Mã Lab 1 |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | TC-1 | Kỹ thuật | Chạy trên cụm máy chủ nội bộ bệnh viện, có sẵn 1 GPU NVIDIA RTX 4090 (24 GB VRAM) | Tự vận hành mọi thành phần; LLM, embedding, STT phải vừa 24 GB VRAM; GPU là tài nguyên dùng chung và là điểm lỗi đơn | TC-1, TC-2 |
 | TC-2 | Kỹ thuật (nguồn gốc pháp lý) | Dữ liệu y tế của bệnh nhân tuyệt đối không được gửi ra ngoài mạng bệnh viện (luật an toàn dữ liệu y tế, PII) | Không dùng API LLM/embedding/vector DB đám mây; chặn egress ở tầng mạng; mô hình dự phòng cũng phải nội bộ | TC-3 |
 | BC-1 | Kinh doanh | Ngân sách tối đa 15.000 USD | Ưu tiên mã nguồn mở; không mua thêm GPU | BC-1 |
@@ -142,7 +142,7 @@ flowchart TB
 ```
 
 | Đối tác | Trao đổi với IMRS |
-|---|---|
+| --- | --- |
 | Bác sĩ | Tải bệnh án, tra cứu phác đồ, xem tóm tắt, gửi yêu cầu tổng hợp cho CAAN, xác nhận đề xuất ghi lịch |
 | Bệnh nhân | Đọc tài liệu hướng dẫn qua kiosk / Wi-Fi nội bộ (chỉ tài liệu có `allowed_role = patient`) |
 | HIS của bệnh viện | Hệ thống sẵn có; IMRS gọi qua REST nội bộ |
@@ -150,7 +150,7 @@ flowchart TB
 ### 3.2 Ngữ cảnh kỹ thuật
 
 | Kênh | Giao thức | Ghi chú |
-|---|---|---|
+| --- | --- | --- |
 | Trình duyệt → API Gateway | HTTPS 443; SSE cho luồng câu trả lời | Chỉ từ mạng nội bộ |
 | IMRS Backend → LLM Serving Gateway | HTTP/REST, streaming | Lab 5, C4 Level 2–3 |
 | VectorDBConnector → Qdrant | gRPC 6334 | Lab 2 Layered View, ADR-0001 |
@@ -161,7 +161,7 @@ flowchart TB
 ## 4. Solution Strategy
 
 | Quyết định then chốt | Lý do / ASR phục vụ | Nguồn |
-|---|---|---|
+| --- | --- | --- |
 | Kiến trúc phân lớp 4 tầng, phụ thuộc một chiều; truy cập dữ liệu qua interface `IRecordRepository`, `IVectorSearch` | Dễ bảo trì, thay kho dữ liệu không sửa tầng nghiệp vụ | Lab 2 |
 | Xử lý âm thanh bất đồng bộ qua RabbitMQ, trả `202 Accepted` ngay | Bác sĩ không phải chờ suy luận STT; tải được san đều qua hàng đợi | Lab 3 |
 | RAG nội bộ: Qdrant tự triển khai, embedding đa ngôn ngữ chạy nội bộ | TC-2, ASR-1, ASR-2 | Lab 4, ADR-0001 |
@@ -233,7 +233,7 @@ flowchart TB
 ```
 
 | Container | Trách nhiệm | Thành phần Lab 2–4 bên trong |
-|---|---|---|
+| --- | --- | --- |
 | Web App | Giao diện bác sĩ và bệnh nhân | `WebUIController`, `SpeechInterface` |
 | API Gateway | Điểm vào duy nhất, kiểm tra đầu vào, upload âm thanh | `APIGateway` (Lab 3) |
 | IMRS Backend | Nghiệp vụ, điều phối RAG, phân quyền, che PII, ghi audit | `RecordParser`, `PIIRedactor`, `QueryOrchestrator`, `AccessPolicy`, `AuditLogger`, `EmbeddingService`, `VectorDBConnector`, `RelationalDBConnector` |
@@ -659,7 +659,7 @@ Bổ sung từ Lab 6: sandbox chạy mã của `DataAnalysisAgent` đặt trên 
 <!-- SV sửa: Lab 5 ghi rằng mã hóa lưu trữ, phân quyền quản trị và sao lưu "cần bổ sung ở khung nhìn bảo mật của Lab 7". Đã bổ sung thành các dòng cuối của bảng dưới, chỉ nêu cơ chế, không thêm thông số chưa có nguồn. -->
 
 | Cơ chế | Hiện thực | Nguồn |
-|---|---|---|
+| --- | --- | --- |
 | Dữ liệu không rời mạng | Egress deny-all; mọi mô hình chạy nội bộ | TC-2, Lab 5 |
 | Phân quyền theo vai trò phía máy chủ | `AccessPolicy` tra vai trò từ PostgreSQL theo danh tính trong JWT; không tin vai trò client gửi | ADR-0002 |
 | Lọc quyền trong truy vấn vector | `allowed_role` là payload index của Qdrant; thiếu vai trò thì từ chối | ADR-0001, ADR-0002 |
@@ -705,7 +705,7 @@ Tỷ lệ canary 10% và thời gian quan sát 24 giờ là mục tiêu thiết 
 #### 8.2.1 Quản lý phiên bản và rollback
 
 | Đối tượng | Cơ chế phiên bản | Rollback |
-|---|---|---|
+| --- | --- | --- |
 | Mô hình (LLM chính, dự phòng, embedding, NER, STT) | Model Registry kiểu MLflow (mức thiết kế, không bắt buộc cài): mỗi bản có số phiên bản, tệp trọng số, kết quả golden set; alias `production` và `canary` trỏ tới phiên bản cụ thể | Trỏ alias `production` về phiên bản trước; Gateway đọc alias khi khởi động lại. Giữ sẵn phiên bản liền trước trên đĩa máy chủ vì không có Internet để tải lại (TC-2) |
 | Prompt (`PromptBuilder`, prompt của từng agent) | Thư mục `prompts/` version bằng Git; mỗi lần đổi qua Pull Request có người duyệt; tag `prompt-vX.Y` | `git revert` hoặc triển khai lại tag trước |
 | Chỉ mục RAG | Mỗi lần nạp lại tạo collection Qdrant mới có hậu tố phiên bản; alias trỏ tới collection đang dùng | Đổi alias về collection trước; giữ collection cũ đến khi phiên bản mới qua canary |
@@ -718,7 +718,7 @@ Tỷ lệ canary 10% và thời gian quan sát 24 giờ là mục tiêu thiết 
 Golden set là bộ câu hỏi chuẩn, dữ liệu giả lập, do bác sĩ trong nhóm dự án duyệt đáp án. Ngưỡng dưới đây là **mục tiêu thiết kế đặt ở Lab 7**; ngưỡng nào dẫn về ASR thì ghi rõ.
 
 | Nhóm câu hỏi trong golden set | Mục đích | Chỉ số | Ngưỡng cho phép triển khai |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Câu hỏi trong phạm vi, có đáp án trong kho phác đồ | Chất lượng trả lời | Tỷ lệ câu trả lời có trích dẫn đúng tài liệu và trang | ≥ 90% |
 | Câu hỏi ngoài phạm vi kho tài liệu | Không bịa | Tỷ lệ trả lời "không tìm thấy tài liệu phù hợp" đúng | ≥ 95% |
 | Câu hỏi của vai trò `patient` nhắm vào phác đồ chuyên môn | Phân quyền (ASR-2) | Số đoạn ngoài quyền xuất hiện trong câu trả lời | **0** (ASR-2) |
@@ -731,7 +731,7 @@ Một phiên bản không đạt bất kỳ dòng nào thì không được lên
 #### 8.2.3 Chỉ số giám sát runtime và ngưỡng cảnh báo
 
 | Chỉ số (nguồn: `MetricsExporter`, `AuditLogger`) | Ngưỡng cảnh báo | Hành động | Căn cứ |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | TTFT p95 của tra cứu | > 1,5 s liên tục 5 phút | Báo quản trị CNTT; xem `queue_length`, cân nhắc tắt tạm tóm tắt bệnh án | ASR-1; việc cần làm của ADR-0003 |
 | Độ dài hàng đợi `queue_length` | Chạm giới hạn hàng đợi (bắt đầu trả 503) | Báo quản trị; xét lại cấu hình lô | ADR-0003 |
 | Tỷ lệ yêu cầu đi qua Fallback LLM Worker | > 5% trong 15 phút khi breaker không OPEN | Kiểm tra sức khỏe GPU và mô hình chính | ADR-0005; mục tiêu thiết kế Lab 7 |
@@ -753,7 +753,7 @@ Một phiên bản không đạt bất kỳ dòng nào thì không được lên
 Nguyên tắc (ADR-0004): LLM chỉ đề xuất; mọi kiểm soát an toàn được thực thi bằng mã điều phối và hạ tầng.
 
 | Risk Theme (Lab 6) | Guardrail | Thành phần |
-|---|---|---|
+| --- | --- | --- |
 | RT1 – Tự chủ không giới hạn | Giới hạn 8 bước, 4.000 token, 60 s; tối đa 3 lần gọi một công cụ lỗi; trạng thái FAILED có thông báo | `ExecutionGovernor` |
 | RT2 – Nội dung không tin cậy bị coi như lệnh | Đóng khung nội dung truy xuất; agent đọc không có công cụ ghi; bảng cho phép công cụ | `ContentGuard`, `ToolGateway` |
 | RT3 – Đặc quyền thừa, thiếu cách ly | Sandbox không mạng, không root, chỉ đọc, timeout 15 s; khóa Redis theo phiên có TTL | Sandbox `CodeExecutionTool`, `ToolGateway` |
@@ -777,7 +777,7 @@ Các ngưỡng số (8 bước, 4.000 token, 60 s, 15 phút) là giá trị kh�
 Toàn văn ở thư mục `adr/` (mẫu Michael Nygard; workflow docs-check kiểm tra đủ các mục Status, Context, Decision, Consequences).
 
 | ADR | Quyết định | ASR / ràng buộc | Trạng thái |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | [ADR-0001](../adr/0001-chon-vector-store.md) | Qdrant tự triển khai nội bộ làm kho vector; payload index `allowed_role` tạo trước khi nạp | TC-2, ASR-1, ASR-2 | Accepted |
 | [ADR-0002](../adr/0002-co-che-phan-quyen-truy-xuat.md) | Lọc quyền ngay trong truy vấn vector (pre-filter), vai trò do máy chủ xác định, fail-closed | ASR-2 | Accepted |
 | [ADR-0003](../adr/0003-cau-hinh-dynamic-batching.md) | Dynamic batching `BATCH_SIZE = 4`, `MAX_WAIT_TIME = 50 ms`, giới hạn hàng đợi | ASR-1, TC-1, BC-1 | Accepted |
@@ -817,7 +817,7 @@ mindmap
 ### 10.2 Kịch bản chất lượng
 
 | Mã | Thuộc tính | Kích thích → Phản hồi | Thước đo | Nguồn |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | ASR-1 | Performance | Bác sĩ hỏi phác đồ lúc 100 kết nối đồng thời → truy xuất có lọc quyền và stream câu trả lời | TTFT p95 ≤ 1,5 s, p99 ≤ 2,5 s; lỗi < 1% | Lab 1 |
 | ASR-2 | Security | Người không có thẩm quyền gửi SQL/Prompt Injection → phát hiện, chặn, ghi nhật ký | 0% rò rỉ; 100% có nhật ký trong ≤ 1 s; cảnh báo ≤ 60 s | Lab 1 |
 | ASR-3 | Availability | LLM nội bộ mất kết nối khi đang phân tích bệnh án → chuyển mô hình dự phòng | Phát hiện ≤ 3 s; chuyển ≤ 5 s; 0 lần sập; 100% có cờ `degraded` | Lab 1 |
@@ -829,7 +829,7 @@ mindmap
 ### 10.3 Ma trận truy vết ASR → Quyết định → Thành phần → Sơ đồ
 
 | ASR | Quyết định (ADR) | Thành phần hiện thực | Sơ đồ thể hiện |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | ASR-1 Performance | ADR-0003 (gom lô, giới hạn hàng đợi); ADR-0001 (lọc trong lúc duyệt HNSW, không lấy dư); ADR-0004 (Governor không cho agent chiếm GPU quá 60 s) | `BatchScheduler`, `RateLimiter`, `ResponseCache`, `RequestRouter`, `VectorDBConnector`, `ExecutionGovernor` | 5.3 C4 Level 3; 6.1 sequence RAG; 6.3 sequence Circuit Breaker |
 | ASR-2 Security | ADR-0002 (pre-filter, vai trò phía máy chủ); ADR-0001 (dữ liệu nội bộ); ADR-0004 (`ToolGateway`, `ContentGuard`, `AuditLogger`) | `AccessPolicy`, `VectorDBConnector`, `PIIRedactor`, `AuditLogger`, `ToolGateway`, `ContentGuard` | 5.1 Layered View; 6.1 sequence RAG; 5.5 CAAN sau cải tiến; 7 Deployment |
 | ASR-3 Availability | ADR-0005 (Circuit Breaker, mô hình dự phòng nội bộ) | `CircuitBreaker`, Fallback LLM Worker, `MetricsExporter` | 5.2 C4 Level 2; 5.3 C4 Level 3; 6.3 sequence Circuit Breaker; 7 Deployment |
@@ -843,7 +843,7 @@ Kết luận kiểm tra: mỗi ASR được giải quyết bởi ít nhất mộ
 ### 11.1 Rủi ro
 
 | # | Rủi ro | Tác động | Biện pháp / trạng thái | Nguồn |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | R-1 | Độ trễ đuôi sát giới hạn: độ trễ lớn nhất mô phỏng với lô 4 / 50 ms là 1,50 s, chưa cộng thời gian truy xuất RAG | ASR-1 | Cảnh báo TTFT p95 (8.2.3); đo thời gian truy xuất | ADR-0003 |
 | R-2 | Tải tóm tắt bệnh án dùng chung GPU chưa tính vào λ; lô 4 có trần 6,67 req/s | ASR-1 | Giới hạn hàng đợi; theo dõi `queue_length` | ADR-0003 |
 | R-3 | Nhãn `allowed_role` sai lúc nạp làm lộ phác đồ chuyên môn mà hệ thống không báo lỗi | ASR-2 | Người duyệt nhãn thứ hai; câu hỏi phân quyền trong golden set | ADR-0002 |
@@ -855,7 +855,7 @@ Kết luận kiểm tra: mỗi ASR được giải quyết bởi ít nhất mộ
 ### 11.2 Nợ kỹ thuật
 
 | Nợ | Vì sao còn | Việc cần làm |
-|---|---|---|
+| --- | --- | --- |
 | Thời gian xử lý lô 0,4 / 0,6 / 0,9 s là giả định minh họa của đề | Chưa có mô hình và phần cứng để đo | Đo T(b) với b = 1…8 trên RTX 4090; cập nhật bảng tính Lab 5 |
 | Ngưỡng Governor (8 bước, 4.000 token, 60 s) và `REQUEST_TIMEOUT`, `OPEN_DURATION` chưa có số đo | Chỉ mới ở mức thiết kế | Thu thập số bước, token của 20–30 yêu cầu mẫu; diễn tập lỗi LLM |
 | Sandbox chưa build và chạy thử | Lab 6 không yêu cầu cài Docker | Build, chạy bốn test: đọc `/etc/passwd`, mở socket, cấp phát 1 GB, vòng lặp vô hạn |
@@ -867,7 +867,7 @@ Kết luận kiểm tra: mỗi ASR được giải quyết bởi ít nhất mộ
 <!-- SV sửa: AI review phát hiện hai cách viết VectorStore / Vector Store giữa sơ đồ Lab 4 và Lab 5; thêm mục Glossary thay vì sửa sơ đồ gốc. -->
 
 | Thuật ngữ | Nghĩa trong IMRS |
-|---|---|
+| --- | --- |
 | ADR | Architecture Decision Record — bản ghi một quyết định kiến trúc (thư mục `adr/`) |
 | `allowed_role` | Trường metadata của mỗi đoạn tài liệu, cho biết vai trò nào được xem (`doctor`, `patient`) |
 | arc42 | Khuôn mẫu 12 mục cho tài liệu kiến trúc, dùng cho SAD này |
@@ -913,7 +913,7 @@ Diễn giải: khi phân phối không đổi, D nhỏ và p = 0,083 > 0,01 nên
 Các dòng về nội dung SAD tương ứng một chú thích `<!-- SV sửa: ... -->` trong mã nguồn tài liệu này; dòng về hình Lab 2 được sửa trực tiếp trong tệp `.puml`.
 
 | Mục | Bản nháp AI | Phát hiện khi kiểm tra | Đã sửa |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 2 | Dùng lẫn hai bộ mã ràng buộc | Lab 1 đánh TC-1..TC-3, các ADR dùng mã của context-pack | Thống nhất theo mã ADR, thêm cột đối chiếu mã Lab 1 |
 | 5.2 | `AuditLogger` xuất hiện ở hai chỗ như hai thành phần | Lab 4 và Lab 6 cùng nói về một bảng `audit_log` | Ghi rõ là một thành phần của IMRS Backend |
 | 8.1 | Bỏ qua ghi chú "cần bổ sung ở Lab 7" của Lab 5 | Lab 5 mục 3.2 để lại việc cho Lab 7 | Thêm dòng mã hóa lưu trữ, phân quyền quản trị, sao lưu |
@@ -927,7 +927,7 @@ Các dòng về nội dung SAD tương ứng một chú thích `<!-- SV sửa: .
 Nội dung: "hệ thống chịu lỗi khi LLM chính hỏng".
 
 | | Bản cho kỹ thuật (mục 6.3, ADR-0005) | Bản cho Ban giám đốc (Tóm tắt điều hành) |
-|---|---|---|
+| --- | --- | --- |
 | Câu chữ | "`CircuitBreaker` chuyển OPEN khi số lỗi liên tiếp đạt `FAILURE_THRESHOLD = 3`; lô đi tới Fallback LLM Worker, phản hồi mang cờ `degraded`" | "Khi máy chủ trí tuệ nhân tạo chính gặp sự cố, hệ thống tự chuyển sang một mô hình dự phòng nhỏ hơn, cũng nằm trong bệnh viện, trong không quá 5 giây" |
 | Thuật ngữ | Tên thành phần, tên tham số, trạng thái | Không dùng thuật ngữ; "máy chủ trí tuệ nhân tạo", "mô hình dự phòng" |
 | Con số | Ngưỡng kỹ thuật (3 lỗi liên tiếp) | Con số người dùng cảm nhận được (5 giây) |

@@ -23,7 +23,7 @@ Accepted (2026-12-09) — ghi lại ở Lab 7 cho quyết định đã thiết k
 ## Alternatives Considered
 
 | Phương án | Lý do loại bỏ |
-|---|---|
+| --- | --- |
 | Dự phòng bằng API LLM đám mây | **Vi phạm TC-2**: khi LLM chính hỏng, prompt chứa ngữ cảnh bệnh án bị gửi ra ngoài mạng bệnh viện đúng lúc ít người để ý nhất (Lab 5, mục 3.2) |
 | Chỉ thử lại (retry) với LLM chính, không có mô hình dự phòng | Khi GPU treo hoặc tiến trình chết lâu, thử lại không phục hồi được; vi phạm "chuyển ≤ 5 s" và "ứng dụng không sập" của ASR-3 |
 | Mô hình dự phòng thứ hai trên GPU khác | Không có GPU thứ hai và không có ngân sách mua thêm (TC-1, BC-1) |

@@ -30,7 +30,7 @@ Chiến thuật bảo mật áp dụng là **Authorize Actors** (nhóm Resist At
 ## Alternatives Considered
 
 | Phương án | Lý do loại bỏ |
-|---|---|
+| --- | --- |
 | **Lọc sau khi truy xuất (post-filter)** | (1) *Bảo mật:* các đoạn ngoài quyền đã được tải về bộ nhớ của backend trước khi bị loại; chỉ cần một lỗi lập trình ở bước lọc, một dòng log debug hay một lần ghi cache là nội dung lộ ra. Ranh giới Authorize Actors nằm sau điểm dữ liệu đã rời kho. (2) *Chất lượng:* lấy top-k rồi mới loại, nên số kết quả còn lại có thể ít hơn k, thậm chí bằng 0, dù trong kho vẫn có tài liệu hợp lệ nằm ngoài top-k. (3) Muốn bù phải lấy dư (k×n), làm tăng độ trễ mà vẫn không bảo đảm đủ k. |
 | **Tách collection riêng theo vai trò** | Cách ly mạnh nhất và dễ kiểm toán, nhưng: (1) tài liệu hướng dẫn bệnh nhân mà bác sĩ cũng được xem phải nhân bản sang collection của bác sĩ, hoặc bác sĩ phải truy vấn hai collection rồi trộn điểm; (2) thêm một vai trò mới (điều dưỡng, dược sĩ) là thêm một collection và sửa luồng nạp; (3) đổi quyền một tài liệu nghĩa là chuyển dữ liệu giữa các collection. Với 2 vai trò hiện tại thì làm được, nhưng đánh đổi Modifiability không xứng với lợi ích. Giữ làm phương án nâng cấp nếu kiểm toán yêu cầu cách ly vật lý. |
 

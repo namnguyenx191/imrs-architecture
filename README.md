@@ -8,6 +8,7 @@ Nhóm: Nguyễn Nam, Nguyễn Hữu Phước, Lê Đình Gia Bảo, Nguyễn Vă
 
 | Muốn xem | Tệp |
 | --- | --- |
+| Báo cáo đầy đủ Lab 1–7 bằng tiếng Anh | [`docs/REPORT_EN.md`](docs/REPORT_EN.md) |
 | Hồ sơ kiến trúc đầy đủ (arc42, 12 mục, ma trận truy vết, Executive Summary, LLMOps) | [`docs/SAD.md`](docs/SAD.md) |
 | Quyết định kiến trúc | [`adr/`](adr/) — ADR-0001 đến ADR-0005 |
 | Nhật ký sử dụng AI Lab 4–7 | [`AI_LOG.md`](AI_LOG.md) |
@@ -25,10 +26,11 @@ imrs-architecture/
 ├── lab1/ … lab6/              # sản phẩm từng Lab (báo cáo, sơ đồ, script)
 ├── docs/
 │   ├── SAD.md                 # hồ sơ kiến trúc (được sinh từ docs/src/SAD.src.md)
-│   ├── SUMMARY_EN.md          # báo cáo tổng hợp Lab 1–7 bằng tiếng Anh, sơ đồ Mermaid đơn giản
+│   ├── REPORT_EN.md           # báo cáo đầy đủ Lab 1–7 bằng tiếng Anh (sinh từ docs/report-en/)
+│   ├── report-en/             # các chương nguồn của REPORT_EN.md
 │   ├── src/SAD.src.md         # bản nguồn của SAD
 │   ├── images/                # ảnh render của sơ đồ PlantUML (Lab 2, 3, 5)
-│   ├── scripts/               # build_sad.js, ks_drift.js
+│   ├── scripts/               # build_sad.js, build_report.js, ks_drift.js
 │   ├── REFLECTION.md, AI_REVIEW.md, PEER_REVIEW.md
 ├── .markdownlint.jsonc
 └── .github/workflows/docs-check.yml
